@@ -31,6 +31,8 @@ const BLOCKED_FILENAMES = new Set([
   '.env.production',
   '.env.development',
   'package-lock.json',
+  'credentials.json',
+  'secrets.json',
 ]);
 
 const MAX_FILE_SIZE_BYTES = 256 * 1024;
@@ -115,10 +117,10 @@ export function resolveSafeProjectPath(
   const segments = relPath ? relPath.split('/') : [];
 
   for (const segment of segments) {
-    if (IGNORED_DIRS.has(segment)) {
+    if (IGNORED_DIRS.has(segment) || segment.startsWith('.')) {
       return { ok: false, error: `Odmowa dostępu do zastrzeżonego katalogu: ${segment}` };
     }
-    if (segment.startsWith('.env') || BLOCKED_FILENAMES.has(segment)) {
+    if (BLOCKED_FILENAMES.has(segment.toLowerCase()) || /\.(pem|key|p12|pfx|sqlite3?|db)$/i.test(segment)) {
       return { ok: false, error: `Odmowa dostępu do pliku chronionego: ${segment}` };
     }
   }
@@ -167,7 +169,7 @@ export function listProjectFilesTool(
         truncated = true;
         return;
       }
-      if (IGNORED_DIRS.has(entry.name) || entry.name.startsWith('.env') || BLOCKED_FILENAMES.has(entry.name)) {
+      if (!resolveSafeProjectPath(ctx.workspaceRoot, path.relative(ctx.workspaceRoot, path.join(dirAbs, entry.name)), { allowDirectory: true }).ok) {
         continue;
       }
       const childAbs = path.join(dirAbs, entry.name);
@@ -245,7 +247,9 @@ export function searchProjectCodeTool(
     const ext = path.extname(relFile).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(ext)) continue;
 
-    const absFile = path.resolve(ctx.workspaceRoot, relFile);
+    const resolved = resolveSafeProjectPath(ctx.workspaceRoot, relFile);
+    if (!resolved.ok) continue;
+    const absFile = resolved.absPath;
     try {
       const stat = fs.statSync(absFile);
       if (stat.size > MAX_FILE_SIZE_BYTES) continue;
@@ -287,6 +291,8 @@ export function replaceInProjectFileTool(
     return { ok: false, error: 'replacementText musi być tekstem.' };
   }
 
+  const stat = fs.statSync(resolved.absPath);
+  if (!stat.isFile() || stat.size > MAX_FILE_SIZE_BYTES) return { ok: false, error: 'Niedozwolony typ lub rozmiar pliku.' };
   const original = fs.readFileSync(resolved.absPath, 'utf-8');
   const firstIdx = original.indexOf(targetText);
   if (firstIdx === -1) {

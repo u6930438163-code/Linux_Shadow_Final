@@ -13,7 +13,7 @@ Obecna implementacja rozdziela:
 ## Uruchomienie
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -22,7 +22,7 @@ Aplikacja działa pod adresem `http://localhost:3000`.
 ## Komendy
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run lint
 npm test
@@ -48,3 +48,11 @@ npm audit --omit=dev
 W czacie operator może wysłać wiadomość do Nikoli albo użyć przycisku **Zleć zmiany kodu**. Zadania i ich statusy są zapisywane w stanie aplikacji (`nikolaAgent`), widoczne w historii czatu i dostępne przez `GET /api/nikola/tasks`. `POST /api/nikola/tasks` tworzy zadanie, pokazuje status „Nikola wprowadza zmiany” i deleguje je do skonfigurowanego runtime sesji.
 
 Aplikacja nie zawiera lokalnego API `create_session` ani nie uruchamia subagentów z poziomu serwera. Aby umożliwić rzeczywistą pracę w repozytorium, ustaw po stronie procesu serwera `NIKOLA_AGENT_API_URL` na zaufany endpoint mostu sesji. Most przyjmuje `POST` z polami `taskId`, `agentName: "Nikola"`, `prompt` i `workspace`; powinien utworzyć sesję agenta z uprawnieniami do pracy w podanym workspace, poczekać na jej zakończenie i zwrócić `{ "status": "SUCCEEDED", "sessionId": "...", "result": "..." }` albo `{ "status": "BLOCKED", "sessionId": "...", "error": "..." }`. Bez tego runtime zadanie jest jawnie oznaczane jako zablokowane — aplikacja nie udaje, że zmieniła kod. Historia zakończonych zadań pozostaje widoczna, a zadania przerwane restartem serwera są oznaczane jako zablokowane.
+
+## Synchronizacja i bezpieczeństwo
+
+- [GitHub ↔ lokalny klon, tryb automatyczny i diagnostyka](docs/GITHUB_SYNC.md)
+- [Konfiguracja chronionego HTTP](docs/CONFIGURATION.md)
+- `npm run check` — typy, testy aplikacji, testy synchronizacji, build.
+- `npm audit --audit-level=low` — skan zależności (CI przy każdym push,
+  PR i codziennie). Skan wzorców w aplikacji nie jest pełnym audytem CVE.

@@ -37,7 +37,11 @@ export default defineConfig(() => {
       target: 'es2020',
     },
     server: {
-      allowedHosts: true as const,
+      allowedHosts: (process.env.SHADOW_ALLOWED_ORIGINS || '').split(',').filter(Boolean).map(origin => new URL(origin.trim()).hostname),
+      fs: {
+        strict: true,
+        deny: ['.env', '.env.*', '*.{crt,pem,key,p12,pfx}', '**/.git/**', '**/data/**', '**/.ssh/**', '**/.npmrc', '**/.netrc'],
+      },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

@@ -1,0 +1,11 @@
+[Unit]
+Description=Shadow SI bidirectional GitHub synchronization
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Linux_Shadow_Final
+ExecStart=/usr/bin/python3 %h/Linux_Shadow_Final/scripts/github-sync.py
+UMask=0077
+NoNewPrivileges=true
+TimeoutStartSec=300

@@ -217,3 +217,17 @@ test('runNikolaProjectSubagent falls back across valid Gemini models on 429 and 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('agent cannot access symlinked, hidden or sensitive files', () => {
+  const root = createTempWorkspace();
+  try {
+    fs.symlinkSync(path.join(root, '.env'), path.join(root, 'src', 'alias.txt'));
+    assert.equal(resolveSafeProjectPath(root, 'src/alias.txt').ok, false);
+    assert.equal(resolveSafeProjectPath(root, '.npmrc').ok, false);
+    assert.equal(resolveSafeProjectPath(root, 'src/credentials.json').ok, false);
+    assert.equal(resolveSafeProjectPath(root, 'src/private.pem').ok, false);
+    assert.equal(resolveSafeProjectPath(root, '.github/workflows/ci.yml', { forWrite: true }).ok, false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

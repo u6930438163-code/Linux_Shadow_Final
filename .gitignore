@@ -7,3 +7,14 @@ coverage/
 .env*
 !.env.example
 data/
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.netrc
+*.sqlite
+*.sqlite3
+*.db

@@ -58,7 +58,22 @@ export function sanitizeBoundedString(input: unknown, maxLength: number): string
 export function isPathConfinedToBase(baseDir: string, candidatePath: string): boolean {
   const resolvedBase = path.resolve(baseDir);
   const resolvedCandidate = path.resolve(candidatePath);
-  return resolvedCandidate === resolvedBase || resolvedCandidate.startsWith(resolvedBase + path.sep);
+  if (resolvedCandidate !== resolvedBase && !resolvedCandidate.startsWith(resolvedBase + path.sep)) return false;
+  // Lexical confinement is insufficient: a symlink can point outside the workspace.
+  const rel = path.relative(resolvedBase, resolvedCandidate);
+  let current = resolvedBase;
+  for (const segment of ['', ...rel.split(path.sep).filter(Boolean)]) {
+    if (segment) current = path.join(current, segment);
+    try {
+      const info = fs.lstatSync(current);
+      if (info.isSymbolicLink() || (info.isFile() && info.nlink > 1)) return false;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+      // Remaining children cannot exist once the first ancestor is missing.
+      break;
+    }
+  }
+  return true;
 }
 
 export function scanSourceTextForBackdoors(
@@ -87,7 +102,8 @@ function collectSourceFiles(baseDir: string, relTargets: string[]): string[] {
   const files: string[] = [];
   const walk = (targetAbs: string) => {
     if (!isPathConfinedToBase(baseDir, targetAbs) || !fs.existsSync(targetAbs)) return;
-    const stat = fs.statSync(targetAbs);
+    const stat = fs.lstatSync(targetAbs);
+    if (stat.isSymbolicLink() || (stat.isFile() && stat.size > 2 * 1024 * 1024)) return;
     if (stat.isFile()) {
       if (/\.(ts|tsx|js|jsx|html)$/.test(targetAbs) && !targetAbs.endsWith('securityAudit.ts') && !targetAbs.endsWith('.test.ts')) {
         files.push(targetAbs);
@@ -119,13 +135,14 @@ export function runWorkspaceSecurityAudit(
   const sourceFiles = collectSourceFiles(resolvedRoot, ['server.ts', 'index.html', 'vite.config.ts', 'src']);
   const allFindings: Array<{ file: string; patternId: string; label: string; line: number }> = [];
 
+  let unreadableFiles = 0;
   for (const absFile of sourceFiles) {
     const relPath = path.relative(resolvedRoot, absFile);
     try {
       const text = fs.readFileSync(absFile, 'utf-8');
       allFindings.push(...scanSourceTextForBackdoors(relPath, text));
     } catch {
-      // skip unreadable file
+      unreadableFiles++;
     }
   }
 
@@ -139,44 +156,44 @@ export function runWorkspaceSecurityAudit(
       id: 'chk-backdoor-scan',
       category: 'BACKDOOR_SCAN',
       title: 'Skanowanie kodu pod kątem backdoorów i nieautoryzowanego wykonania powłoki',
-      status: allFindings.length === 0 ? 'PASS' : 'FAIL',
+      status: allFindings.length > 0 ? 'FAIL' : unreadableFiles ? 'WARNING' : 'PASS',
       details:
         allFindings.length === 0
-          ? `Skan ograniczony do ${sourceFiles.length} plików źródłowych: brak dopasowań wzorców ukrytych furtek ani eval()/Function(); nie badano działających procesów, zdalnych hostów ani całego systemu OS.`
+          ? `Skan ograniczony do ${sourceFiles.length} plików źródłowych: brak dopasowań wzorców ukrytych furtek ani eval()/Function(); pominięte nieczytelne pliki: ${unreadableFiles}; nie badano działających procesów, zależności CVE, zdalnych hostów ani całego systemu OS.`
           : `Wykryto ${allFindings.length} podejrzanych wzorców: ${allFindings.map((f) => `${f.file}:${f.line} (${f.label})`).join(', ')}`,
     },
     {
       id: 'chk-secret-boundary',
       category: 'SECRET_BOUNDARY',
-      title: 'Izolacja kluczy API i wyłączność silnika vLLM (Lucy_01)',
+      title: 'Wrażliwe nazwy zmiennych środowiska klienta',
       status: leakedClientSecrets.length === 0 ? 'PASS' : 'FAIL',
       details:
         leakedClientSecrets.length === 0
-          ? 'Zewnętrzne API zostały odłączone. Jedynym silnikiem API podłączonym do systemu jest lokalny klaster vLLM hostowany na okręcie Lucy_01 (PL/EN · Operator: Mateusz Mitek). Brak wycieków sekretów do przeglądarki.'
+          ? 'Nie znaleziono w process.env nazw VITE_ pasujących do wzorców sekretów. To nie jest dowód braku wycieków, izolacji sieci ani działania vLLM.'
           : `Wykryto zmienne klienckie o wrażliwych nazwach: ${leakedClientSecrets.join(', ')}`,
     },
     {
       id: 'chk-input-validation',
       category: 'INPUT_VALIDATION',
       title: 'Walidacja danych wejściowych i limity rozmiaru żądań',
-      status: 'PASS',
+      status: 'WARNING',
       details:
-        'Aktywny limit 64 KB na żądania JSON, białe listy dla statusów floty oraz bezpieczne ograniczenie długości komend i historii czatu.',
+        'Kontrola deklaratywna, bez prób HTTP. Limit 64 KB na żądania JSON, białe listy dla statusów floty oraz bezpieczne ograniczenie długości komend i historii czatu.',
     },
     {
       id: 'chk-network-routes',
       category: 'NETWORK_ROUTES',
       title: 'Rejestr punktów końcowych API i nagłówki ochronne',
-      status: 'PASS',
-      details: `Zarejestrowano wyłącznie ${registeredRoutes.length} zweryfikowanych tras API (${registeredRoutes.join(', ')}). Nagłówek X-Powered-By wyłączony, X-Content-Type-Options: nosniff aktywny.`,
+      status: 'WARNING',
+      details: `Lista ${registeredRoutes.length} deklarowanych tras API (${registeredRoutes.join(', ')}). Nagłówek X-Powered-By wyłączony, X-Content-Type-Options: nosniff aktywny.`,
     },
     {
       id: 'chk-file-integrity',
       category: 'FILE_INTEGRITY',
       title: 'Izolacja zapisu stanu i czystość katalogu roboczego',
-      status: 'PASS',
+      status: 'WARNING',
       details:
-        'Zapis stanu ograniczony wyłącznie do zweryfikowanej ścieżki data/shadow-si-state.json; migracja starego stanu obsługuje legacy echo_spacetime_linux_5_state.json.',
+        'Kontrola deklaratywna: zapis stanu ograniczony wyłącznie do zweryfikowanej ścieżki data/shadow-si-state.json; migracja starego stanu obsługuje legacy echo_spacetime_linux_5_state.json.',
     },
   ];
 
@@ -184,7 +201,7 @@ export function runWorkspaceSecurityAudit(
     auditId,
     scannedAt: now,
     overallStatus: checks.every((c) => c.status === 'PASS') ? 'CLEAN' : 'ATTENTION',
-    filesScanned: sourceFiles.length,
+    filesScanned: sourceFiles.length - unreadableFiles,
     backdoorFindingsCount: allFindings.length,
     registeredRoutes,
     checks,

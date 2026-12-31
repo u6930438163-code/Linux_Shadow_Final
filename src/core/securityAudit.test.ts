@@ -46,3 +46,21 @@ test('allowlists only permit valid alert levels and vessel statuses', () => {
   assert.equal(ALLOWED_VESSEL_STATUSES.has('AKTYWNY_W_MISJI'), true);
   assert.equal(ALLOWED_VESSEL_STATUSES.has('HACKED' as never), false);
 });
+
+test('path confinement rejects symlinks to external and internal files', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'shadow-confine-'));
+  try {
+    const base = path.join(root, 'workspace');
+    fs.mkdirSync(base);
+    fs.writeFileSync(path.join(root, 'secret.txt'), 'private');
+    fs.symlinkSync(path.join(root, 'secret.txt'), path.join(base, 'link.txt'));
+    fs.symlinkSync(root, path.join(base, 'parent'));
+    assert.equal(isPathConfinedToBase(base, path.join(base, 'link.txt')), false);
+    assert.equal(isPathConfinedToBase(base, path.join(base, 'parent', 'secret.txt')), false);
+    assert.equal(isPathConfinedToBase(base, path.join(base, 'new.txt')), true);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

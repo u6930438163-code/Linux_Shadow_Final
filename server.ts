@@ -3,6 +3,8 @@ import { createServer as createViteServer } from 'vite';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { randomUUID } from 'node:crypto';
+import { authorizeHttpRequest, createHttpSecurityConfig } from './src/core/httpSecurity';
 import type {
   ShadowSiSystemState,
   ChatMessage,
@@ -115,7 +117,8 @@ import {
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('Invalid PORT');
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STATE_FILE = path.resolve(DATA_DIR, 'shadow-si-state.json');
 const VAULT_MEDIA_DIR = path.resolve(DATA_DIR, 'vault-media');
@@ -129,6 +132,7 @@ const REGISTERED_API_ROUTES = [
   'GET /api/state',
   'GET /api/health',
   'GET /api/ready',
+  'GET /api/github/sync',
   'GET /api/security/audit',
   'GET /api/unreal/status',
   'POST /api/system/disconnect-all',
@@ -583,7 +587,7 @@ function createDefaultSystemState(): ShadowSiSystemState {
 function loadState(): ShadowSiSystemState {
   try {
     if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
     }
     if (
       isPathConfinedToBase(DATA_DIR, STATE_FILE) &&
@@ -591,7 +595,8 @@ function loadState(): ShadowSiSystemState {
       !fs.existsSync(STATE_FILE) &&
       fs.existsSync(LEGACY_STATE_FILE)
     ) {
-      fs.copyFileSync(LEGACY_STATE_FILE, STATE_FILE);
+      fs.copyFileSync(LEGACY_STATE_FILE, STATE_FILE, fs.constants.COPYFILE_EXCL);
+      fs.chmodSync(STATE_FILE, 0o600);
       console.info('[server] Migrated legacy Echo/Linux Shadow state to data/shadow-si-state.json');
     }
     if (isPathConfinedToBase(DATA_DIR, STATE_FILE) && fs.existsSync(STATE_FILE)) {
@@ -833,21 +838,46 @@ function saveState(state: ShadowSiSystemState): void {
       throw new Error('Blocked write outside confined data directory.');
     }
     if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
     }
-    fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2), 'utf-8');
+    const temp = path.join(DATA_DIR, `.state-${randomUUID()}.tmp`);
+    try {
+      fs.writeFileSync(temp, JSON.stringify(state, null, 2), { encoding: 'utf-8', mode: 0o600, flag: 'wx' });
+      fs.renameSync(temp, STATE_FILE);
+    } finally {
+      if (fs.existsSync(temp)) fs.unlinkSync(temp);
+    }
   } catch (err) {
     console.warn('[server] Failed to save Echo-Linux state:', err);
   }
 }
 
 async function startServer() {
+  const security = createHttpSecurityConfig(process.env, PORT);
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', false);
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
     res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    next();
+  });
+  app.use((req, res, next) => {
+    const result = authorizeHttpRequest(security, {
+      host: req.get('host'), origin: req.get('origin'),
+      authorization: req.get('authorization'), fetchSite: req.get('sec-fetch-site'),
+    });
+    if (result !== 200) {
+      if (result === 401) res.setHeader('WWW-Authenticate', 'Basic realm="Shadow SI", charset="UTF-8"');
+      res.status(result).json({ error: result === 401 ? 'Authentication required' : 'Request origin or host rejected' });
+      return;
+    }
+    if (req.path.startsWith('/api/') || req.path.startsWith('/v1/')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
     next();
   });
   const defaultJsonParser = express.json({ limit: '64kb' });
@@ -869,12 +899,15 @@ async function startServer() {
     if (runnerAddress) {
       try {
         const runnerUrl = new URL(runnerAddress);
-        if (['http:', 'https:'].includes(runnerUrl.protocol) && !runnerUrl.username && !runnerUrl.password) {
+        if ((runnerUrl.protocol === 'https:' ||
+          (runnerUrl.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(runnerUrl.hostname))) &&
+          !runnerUrl.username && !runnerUrl.password) {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 4 * 60 * 1000);
           try {
             const response = await fetch(runnerUrl, {
               method: 'POST',
+              redirect: 'error',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 taskId: task.id,
@@ -1341,9 +1374,9 @@ async function startServer() {
       return;
     }
     if (!fs.existsSync(VAULT_MEDIA_DIR)) {
-      fs.mkdirSync(VAULT_MEDIA_DIR, { recursive: true });
+      fs.mkdirSync(VAULT_MEDIA_DIR, { recursive: true, mode: 0o700 });
     }
-    fs.writeFileSync(targetPath, validated.buffer);
+    fs.writeFileSync(targetPath, validated.buffer, { flag: 'wx', mode: 0o600 });
 
     const item = {
       id,
@@ -1391,7 +1424,7 @@ async function startServer() {
     const ext = path.extname(rawName).toLowerCase();
     const mimeEntry = Object.entries(ALLOWED_IMAGE_MIME_TYPES).find(([, e]) => e === ext);
     res.setHeader('Content-Type', mimeEntry ? mimeEntry[0] : 'application/octet-stream');
-    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('Cache-Control', 'no-store');
     res.sendFile(targetPath);
   });
 
@@ -1408,6 +1441,20 @@ async function startServer() {
     });
   });
 
+  app.get('/api/github/sync', (_req, res) => {
+    const filename = path.resolve(DATA_DIR, 'github-sync-status.json');
+    try {
+      if (!isPathConfinedToBase(DATA_DIR, filename) || !fs.existsSync(filename)) {
+        res.json({ status: 'NOT_RUN' });
+        return;
+      }
+      if (fs.statSync(filename).size > 8192) throw new Error('Invalid status file');
+      res.json(JSON.parse(fs.readFileSync(filename, 'utf-8')));
+    } catch {
+      res.status(503).json({ status: 'UNAVAILABLE' });
+    }
+  });
+
   app.get('/api/security/audit', (_req, res) => {
     const audit = runWorkspaceSecurityAudit(process.cwd(), REGISTERED_API_ROUTES);
     res.json(audit);
@@ -1420,7 +1467,7 @@ async function startServer() {
     try {
       const upstream = await fetch(streamUrl, {
         method: 'HEAD',
-        redirect: 'follow',
+        redirect: 'error',
         signal: controller.signal,
       });
       res.json({
@@ -2510,7 +2557,7 @@ async function startServer() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Nieoczekiwany błąd wykonania polecenia w terminalu.';
       console.error('POST /api/linux/terminal error:', err);
-      res.status(500).json({ error: msg });
+      res.status(500).json({ error: 'Wewnętrzny błąd serwera.' });
     }
   });
 
@@ -2598,7 +2645,7 @@ async function startServer() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Błąd przetwarzania /v1/chat/completions.';
       console.error('POST /v1/chat/completions error:', err);
-      res.status(500).json({ error: { message: msg } });
+      res.status(500).json({ error: { message: 'Wewnętrzny błąd serwera.' } });
     }
   });
 
@@ -2895,7 +2942,7 @@ async function startServer() {
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Nieoczekiwany błąd przetwarzania wiadomości na czacie.';
       console.error('POST /api/chat error:', err);
-      res.status(500).json({ error: msg });
+      res.status(500).json({ error: 'Wewnętrzny błąd serwera.' });
     }
   });
 
@@ -2942,7 +2989,7 @@ async function startServer() {
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: [...security.allowedHosts].filter(h => !h.includes(':')) },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -2954,7 +3001,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, security.host, () => {
     console.log(`Shadow SI v3.0.0 server running on http://localhost:${PORT}`);
   });
 }
