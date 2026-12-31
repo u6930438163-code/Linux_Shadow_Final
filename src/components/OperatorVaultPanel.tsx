@@ -158,7 +158,7 @@ export const OperatorVaultPanel: React.FC<OperatorVaultPanelProps> = ({
       setOsBaseDistro('');
       setOsKernelOrArch('');
       setOsVersionLabel('');
-      setStatusMessage(`Zapisano wpis „${data.item.title}” w Skarbcu v3.0.0 i zindeksowano dla Nikoli.`);
+      setStatusMessage(`Zapisano wpis „${data.item.title}” w Skarbcu v3.0.0 i zindeksowano dla Bastilla Mitek.`);
       await onVaultStateChange();
     } catch {
       setErrorMessage('Błąd połączenia podczas zapisu do Skarbca v3.0.0.');
@@ -273,7 +273,7 @@ export const OperatorVaultPanel: React.FC<OperatorVaultPanelProps> = ({
               Skarbiec Operatora · Linux Shadow SI v3.0.0
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              Właściciel: <span className="text-emerald-300">{vault?.ownerLabel || 'Mateusz Mitek'}</span> · Indeksowany na żywo dla czatu Nikoli i terminala (<code className="text-cyan-300">vault</code>)
+              Właściciel: <span className="text-emerald-300">{vault?.ownerLabel || 'Mateusz Mitek'}</span> · Indeksowany na żywo dla czatu Bastilla Mitek i terminala (<code className="text-cyan-300">vault</code>)
             </p>
           </div>
           <div className="px-3 py-1.5 rounded-lg bg-[#141a28] border border-emerald-500/35 text-[11px] font-mono text-emerald-300">
@@ -550,7 +550,7 @@ export const OperatorVaultPanel: React.FC<OperatorVaultPanelProps> = ({
               </div>
               <p className="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
                 {items.length === 0
-                  ? 'Dodaj pierwszy projekt, pomysł, opis autorskiego systemu operacyjnego, notatkę albo wgraj pliki/zdjęcia po lewej stronie. Wszystkie wpisy są automatycznie widoczne dla Nikoli w czacie i w terminalu.'
+                  ? 'Dodaj pierwszy projekt, pomysł, opis autorskiego systemu operacyjnego, notatkę albo wgraj pliki/zdjęcia po lewej stronie. Wszystkie wpisy są automatycznie widoczne dla Bastilla Mitek w czacie i w terminalu.'
                   : 'Zmień kategorię lub wyczyść frazę wyszukiwania, aby zobaczyć pozostałe wpisy.'}
               </p>
             </div>

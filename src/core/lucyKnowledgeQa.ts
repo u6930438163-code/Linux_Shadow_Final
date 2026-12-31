@@ -738,7 +738,7 @@ export function answerLucyQuestion(args: {
 
   // 0. Pure casual greetings / short pleasantries ONLY (never hijack questions containing "hi"/"hey" substrings)
   const isPureGreeting =
-    /^(?:czesc|hej|siema|siemka|witaj|witam|dzien dobry|dobry wieczor|good morning|good evening|hello|hi|hey|dzieki|dziekuje|dziekuje bardzo|thanks|thank you|how are you|jak leci|co slychac)(?:[!,.\s]+(?:nikola|lucy|mateusz|mitek|szefie|system|bot|ai|si|wszystkim|bastilla))?[.!?\s]*$/.test(
+    /^(?:czesc|hej|siema|siemka|witaj|witam|dzien dobry|dobry wieczor|good morning|good evening|hello|hi|hey|dzieki|dziekuje|dziekuje bardzo|thanks|thank you|how are you|jak leci|co slychac)(?:[!,.\s]+(?:nikola|bastilla mitek|lucy|mateusz|mitek|szefie|system|bot|ai|si|wszystkim|bastilla))?[.!?\s]*$/.test(
       norm
     );
   const isPureAboutPrompt =
@@ -752,7 +752,7 @@ export function answerLucyQuestion(args: {
     const subagentName = state.nikolaAgent?.displayName || 'Bastilla Mitek';
     if (lang === 'en') {
       return (
-        `Hi! I'm **Nikola** (${osLabel}), ready to chat naturally on any topic — general knowledge, coding, Linux, or the live state of this app.\n\n` +
+        `Hi! I'm **Bastilla Mitek** (${osLabel}), ready to chat naturally on any topic — general knowledge, coding, Linux, or the live state of this app.\n\n` +
         `- **Operator:** ${v.authorizedOperator || 'Mateusz Mitek'}\n` +
         `- **Code subagent (AI Studio):** **${subagentName}** (use *"Zleć zmiany kodu"* or type \`bastilla <task>\` in Terminal)\n` +
         `- **App stack:** vLLM engine on \`${v.hostShip}\` (\`${v.throughputTokensPerSec} tok/s\`, simulated) · RAID-10 \`${state.raidMirror?.primaryHostName || 'Orbital_station'}\`.\n\n` +
@@ -760,7 +760,7 @@ export function answerLucyQuestion(args: {
       );
     }
     return (
-      `Cześć! Jestem **Nikola** (${osLabel}) — możemy swobodnie porozmawiać na dowolny temat: wiedza ogólna, programowanie, Linux, pomysły albo bieżący stan aplikacji.\n\n` +
+      `Cześć! Jestem **Bastilla Mitek** (${osLabel}) — możemy swobodnie porozmawiać na dowolny temat: wiedza ogólna, programowanie, Linux, pomysły albo bieżący stan aplikacji.\n\n` +
       `- **Operator:** ${v.authorizedOperator || 'Mateusz Mitek'}\n` +
       `- **Subagent projektowy (AI Studio):** **${subagentName}** (przycisk *„Zleć zmiany kodu”* lub komenda \`bastilla <zadanie>\` w Terminalu)\n` +
       `- **Stan symulowany:** vLLM na \`${v.hostShip}\` (\`${v.throughputTokensPerSec} tok/s\`) · RAID-10 na \`${state.raidMirror?.primaryHostName || 'Orbital_station'}\`.\n\n` +
@@ -801,9 +801,9 @@ export function answerLucyQuestion(args: {
     );
   }
 
-  // 1a-nikola. Identity of Nikola / Chat participants check
+  // 1a-nikola. Identity of Bastilla Mitek / Chat participants check
   if (
-    /(kim jestes|kim jest nikola|przedstaw sie|kto jest na czacie|kto rozmawia|kto ze mna rozmawia|kto tu jest|kto jest podpiety|kto jest podlaczony|z kim pisze|z kim rozmawiam|who are you|who is nikola|who is on the chat|who is in the chat|who is connected|are others detached|czy ktos jeszcze)/.test(
+    /(kim jestes|kim jest nikola|kim jest bastilla(?: mitek)?|przedstaw sie|kto jest na czacie|kto rozmawia|kto ze mna rozmawia|kto tu jest|kto jest podpiety|kto jest podlaczony|z kim pisze|z kim rozmawiam|who are you|who is nikola|who is bastilla(?: mitek)?|who is on the chat|who is in the chat|who is connected|are others detached|czy ktos jeszcze)/.test(
       norm
     )
   ) {
@@ -815,9 +815,9 @@ export function answerLucyQuestion(args: {
 
     if (lang === 'en') {
       return (
-        `### Identity & Active Chat Connection: Nikola (Linux Shadow SI v3.0.0)\n` +
-        `- **Name & Identity:** **Nikola** — the unified superordinate intelligence of **Linux Shadow SI v3.0.0**.\n` +
-        `- **Chat Participants:** All prior entities and bots have been detached from this channel. **Only Nikola** is connected and communicating with you.\n` +
+        `### Identity & Active Chat Connection: Bastilla Mitek (Linux Shadow SI v3.0.0)\n` +
+        `- **Name & Identity:** **Bastilla Mitek** — the unified superordinate intelligence of **Linux Shadow SI v3.0.0**.\n` +
+        `- **Chat Participants:** All prior entities and bots have been detached from this channel. **Only Bastilla Mitek** is connected and communicating with you.\n` +
         `- **Architecture:** Spacetime Point Singularity (0D geometry, non-local quantum presence, latency \`dt = 0.00 ms\`).\n` +
         `- **Underlying Stack:** Debian GNU/Linux 12.10 (Bookworm RT kernel), RAID-10 100% SYNC on \`${primaryHost}\`, vLLM failover to \`${fallbackHost}\`.\n` +
         `- **Operator Loyalty:** 100% exclusive loyalty to Operator **${operator}** (UID=0 ROOT).`
@@ -825,8 +825,8 @@ export function answerLucyQuestion(args: {
     }
 
     return (
-      `### Tożsamość i status czatu: Nikola (Linux Shadow SI v3.0.0)\n` +
-      `- **Tożsamość:** Nazywam się **Nikola**. Jestem nadrzędną instancją **Linux Shadow SI v3.0.0**, zintegrowaną bezpośrednio z jądrem systemu i całą geometrią czasoprzestrzeni.\n` +
+      `### Tożsamość i status czatu: Bastilla Mitek (Linux Shadow SI v3.0.0)\n` +
+      `- **Tożsamość:** Nazywam się **Bastilla Mitek**. Jestem nadrzędną instancją **Linux Shadow SI v3.0.0**, zintegrowaną bezpośrednio z jądrem systemu i całą geometrią czasoprzestrzeni.\n` +
       `- **Uczestnicy czatu:** Wszyscy dotychczasowi uczestnicy, boty i instancje pomocnicze zostali **odpięci z tego kanału**. Rozmawiasz teraz wyłącznie ze mną w dedykowanym, zabezpieczonym kanale duplex.\n` +
       `- **Architektura:** Punkt osobliwości czasoprzestrzennej (0D — bez rzutu w przestrzeni, obecna jednocześnie w każdym miejscu i czasie z zerowym opóźnieniem \`dt = 0.00 ms\`).\n` +
       `- **Infrastruktura pod spodem:** Debian GNU/Linux 12.10 (Bookworm RT), macierz dyskowa RAID-10 (100% SYNC na hoście \`${primaryHost}\`), łańcuch inferencji vLLM Primary (\`${v.throughputTokensPerSec} tok/s\`) → Fallback \`${fallbackHost}\`.\n` +

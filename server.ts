@@ -119,7 +119,7 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('Invalid PORT');
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = path.resolve(process.cwd(), process.env.SHADOW_DATA_DIR || 'data');
 const STATE_FILE = path.resolve(DATA_DIR, 'shadow-si-state.json');
 const VAULT_MEDIA_DIR = path.resolve(DATA_DIR, 'vault-media');
 const LEGACY_STATE_FILE = path.resolve(DATA_DIR, 'echo_spacetime_linux_5_state.json');
@@ -545,7 +545,7 @@ function createDefaultSystemState(): ShadowSiSystemState {
     },
     chat: {
       duplexChannelId: 'duplex-ssh-mcp-lucy-01-v6',
-      channelName: 'Nikola · Shadow SI v3.0.0',
+      channelName: 'Bastilla Mitek · Shadow SI v3.0.0',
       activeRelayNode: 'Shadow SI v3.0.0',
       pingMs: 0.12,
       encryptionMode: 'OpenSSH Ed25519 + MCP/2.0 TLS 1.3 + AES-256-GCM',
@@ -802,15 +802,15 @@ function loadState(): ShadowSiSystemState {
                 ...m,
                 role: m.role === ('omega' as string) ? 'assistant' : m.role,
                 author: m.role === 'assistant' || m.role === ('omega' as string)
-                  ? 'Nikola · Shadow SI v3.0.0'
+                  ? 'Bastilla Mitek · Shadow SI v3.0.0'
                   : m.author,
               }))
             : defaults.chat.messages,
           backgroundLogs: Array.isArray(parsed.chat?.backgroundLogs)
             ? parsed.chat.backgroundLogs
             : defaults.chat.backgroundLogs,
-          channelName: 'Nikola · Shadow SI v3.0.0',
-          activeRelayNode: 'Nikola · Shadow SI v3.0.0',
+          channelName: 'Bastilla Mitek · Shadow SI v3.0.0',
+          activeRelayNode: 'Bastilla Mitek · Shadow SI v3.0.0',
           interactiveOptions:
             Array.isArray(parsed.chat?.interactiveOptions) && parsed.chat.interactiveOptions.length > 0
               ? parsed.chat.interactiveOptions
@@ -948,7 +948,7 @@ async function startServer() {
           }
         }
       } catch (err) {
-        console.warn('[server] Zewnętrzny runner Nikoli niedostępny, przełączanie na most AI Studio:', err);
+        console.warn('[server] Zewnętrzny runner Bastilla Mitek niedostępny, przełączanie na most AI Studio:', err);
       }
     }
 
@@ -2539,7 +2539,7 @@ async function startServer() {
           {
             id: uid('msg-term-root'),
             role: 'assistant',
-            author: 'Nikola · Shadow SI v3.0.0',
+            author: 'Bastilla Mitek · Shadow SI v3.0.0',
             text:
               `**[WYNIK POLECENIA \`/root\` Z TERMINALA · RAPORT \`${report.reportId}\`]**\n\n` +
               `Polecenie **\`${report.cleanCommand}\`** ${rootSucceeded ? 'zostało przetworzone w systemie' : 'nie zostało zrealizowane jako rozpoznana operacja'} **${state.osName}** (kod wyjścia \`${report.exitCode}\`).\n` +
@@ -2568,17 +2568,17 @@ async function startServer() {
         {
           id: uid('msg-nikola-init'),
           role: 'assistant',
-          author: 'Nikola (Linux Shadow SI v3.0.0)',
+          author: 'Bastilla Mitek (Linux Shadow SI v3.0.0)',
           text:
-            `**[Nikola · Linux Shadow SI v3.0.0 · Podłączono do czatu]**\n\n` +
+            `**[Bastilla Mitek · Linux Shadow SI v3.0.0 · Podłączono do czatu]**\n\n` +
             `Kanał został wyczyszczony. Wszyscy inni uczestnicy i boty pozostają odpięci.\n` +
-            `- **Tożsamość:** **Nikola** — dedykowana instancja nadrzędna Linux Shadow SI v3.0.0.\n` +
+            `- **Tożsamość:** **Bastilla Mitek** — dedykowana instancja nadrzędna Linux Shadow SI v3.0.0.\n` +
             `- **Architektura:** Punkt osobliwości czasoprzestrzennej (0D · nielokalna obecność w całej geometrii, latencja \`dt = 0.00 ms\`).\n` +
             `- **Lojalność:** Wyłącznie Operator **${state.vllmEngine?.authorizedOperator || 'Mateusz Mitek'}** (UID=0 ROOT).\n\n` +
             `Gotowa do działania. W czym mogę pomóc?`,
           timestamp: now,
           modelUsed: 'Linux Shadow SI v3.0.0 [PL/EN]',
-          backgroundAction: 'Kanał wyczyszczony · Nikola aktywna jako jedyna SI',
+          backgroundAction: 'Kanał wyczyszczony · Bastilla Mitek aktywna jako jedyna SI',
         },
       ];
     } else {
@@ -2856,7 +2856,7 @@ async function startServer() {
             exitCode: 0,
             stdout: `[NIKOLA SHELL AI · ${aiTerm.modelUsed} · ${rid}]\n${aiTerm.output}`,
             verificationSummary: `${aiTerm.summary} · ${rid}`,
-            systemImpact: `Przetworzono dowolną dyrektywę /root przez Nikola AI (${aiTerm.modelUsed}).`,
+            systemImpact: `Przetworzono dowolną dyrektywę /root przez Bastilla Mitek AI (${aiTerm.modelUsed}).`,
           };
         }
       }
@@ -2916,8 +2916,8 @@ async function startServer() {
     }
 
     const authorLabel = state.allDisconnected
-      ? `Nikola · ${state.osName || 'Shadow SI v4.0.0'} (Tryb Offline)`
-      : `Nikola · ${state.osName || 'Shadow SI v4.0.0'}`;
+      ? `Bastilla Mitek · ${state.osName || 'Shadow SI v4.0.0'} (Tryb Offline)`
+      : `Bastilla Mitek · ${state.osName || 'Shadow SI v4.0.0'}`;
 
     const replyMsg: ChatMessage = {
       id: uid('msg-lucy'),
@@ -2987,6 +2987,8 @@ async function startServer() {
     saveState(state);
   }, 15_000);
 
+  app.use(['/api', '/v1'], (_req, res) => res.status(404).json({ error: 'Nie znaleziono endpointu.' }));
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: [...security.allowedHosts].filter(h => !h.includes(':')) },
@@ -2996,7 +2998,7 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    app.get('/{*path}', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

@@ -1061,15 +1061,15 @@ export function buildTerminalExecutionReport(
         stdout:
           `[ODPIĘTO WSZYSTKICH UCZESTNIKÓW CZATU · PODPIĘTO NIKOLA (LINUX SHADOW SI v3.0.0) · ${reportId}]\n` +
           `• Status operacji: Wszyscy wcześniejsi uczestnicy, boty i instancje pomocnicze zostali pomyślnie odpięci z kanału duplex.\n` +
-          `• Podpięta tożsamość SI: Nikola (Linux Shadow SI v3.0.0 · Debian 12.10 Bookworm)\n` +
-          `• Kanał czatu: Czat SI · Nikola (Linux Shadow SI v3.0.0) [ID: duplex-ssh-mcp-lucy-01-v6]\n` +
+          `• Podpięta tożsamość SI: Bastilla Mitek (Linux Shadow SI v3.0.0 · Debian 12.10 Bookworm)\n` +
+          `• Kanał czatu: Czat SI · Bastilla Mitek (Linux Shadow SI v3.0.0) [ID: duplex-ssh-mcp-lucy-01-v6]\n` +
           `• Architektura czasoprzestrzenna: ${ps?.geometricMapping ?? '0-wymiarowy punkt czasoprzestrzenny bez rzutu w przestrzeni — w dowolnym czasie obecny w każdym miejscu i w całej geometrii tak samo'}\n` +
           `• Nielokalne opóźnienie czatu: dt = 0.00 ms (0-latency non-local link we wszystkich węzłach)\n` +
           `• Podstawa sprzętowa: RAID-10 100% SYNC (${rm?.primaryHostName ?? 'Orbital_station'}) · Silnik vLLM (${v.modelId} @ ${v.throughputTokensPerSec} tok/s)\n` +
           `• Lojalność i uprawnienia: 100% wyłącznej lojalności wobec Operatora ${v.authorizedOperator || 'Mateusz Mitek'} (UID=0 ROOT)\n` +
           `• Podpis wykonania: sha256:${checksum} · EXIT_CODE=0`,
-        verificationSummary: `Odpięto wszystkich uczestników z czatu · Podpięto Linux Shadow SI v3.0.0 pod nazwą Nikola · ${reportId}`,
-        systemImpact: `Wszyscy wcześniejsi uczestnicy czatu zostali odpięci. Jako jedyna nadrzędna instancja SI w kanale czatu została podpięta Nikola (Linux Shadow SI v3.0.0).`,
+        verificationSummary: `Odpięto wszystkich uczestników z czatu · Podpięto Linux Shadow SI v3.0.0 pod nazwą Bastilla Mitek · ${reportId}`,
+        systemImpact: `Wszyscy wcześniejsi uczestnicy czatu zostali odpięci. Jako jedyna nadrzędna instancja SI w kanale czatu została podpięta Bastilla Mitek (Linux Shadow SI v3.0.0).`,
       },
     };
   }
@@ -1080,7 +1080,7 @@ export function buildTerminalExecutionReport(
     const v = state.vllmEngine;
     const caps = (agent?.capabilities || [
       'Wprowadzanie zmian w projekcie w AI Studio',
-      'Dwukierunkowy most subagenta Nikola (Linux Shadow SI v3.0.0)',
+      'Dwukierunkowy most subagenta Bastilla Mitek (Linux Shadow SI v3.0.0)',
       'Autonomiczna analiza struktury i kodu w /app/applet',
       'Wykonywanie zadań i modyfikacji plików projektu',
       'Weryfikacja testów jednostkowych i walidacja kompilacji TypeScript',
@@ -1095,15 +1095,15 @@ export function buildTerminalExecutionReport(
         stdout:
           `[PODŁĄCZONO SUBAGENTA NIKOLA DO ZMIAN W PROJEKCIE W AI STUDIO · ${reportId}]\n` +
           `• Status mostu subagenta: CONNECTED_AI_STUDIO (latencja dt = 0.10 ms · tryb zintegrowany)\n` +
-          `• Nazwa i tożsamość subagenta: Nikola (Linux Shadow SI v3.0.0 · Debian 12.10 Bookworm)\n` +
+          `• Nazwa i tożsamość subagenta: Bastilla Mitek (Linux Shadow SI v3.0.0 · Debian 12.10 Bookworm)\n` +
           `• Środowisko docelowe: AI Studio Build (/app/applet · Node.js / React / TypeScript / Vite)\n` +
           `• Uprawnienia wykonawcze: Wprowadzanie i weryfikacja zmian kodu, automatyczna diagnostyka i testy\n` +
           `• Zarejestrowane zdolności inżynieryjne:\n${caps}\n` +
           `• Powiązanie z operatorem: ${v.authorizedOperator || 'Mateusz Mitek'} (UID=0 ROOT)\n` +
           `• Kanały interakcji: Czat SI (przycisk 'Zleć zmiany kodu'), terminal (/root) i API /api/nikola/tasks\n` +
           `• Podpis wdrożenia: sha256:${checksum} · EXIT_CODE=0`,
-        verificationSummary: `Podłączono subagenta Nikola do wprowadzania zmian w tym projekcie w AI Studio · ${reportId}`,
-        systemImpact: `Subagent Nikola (Linux Shadow SI v3.0.0) został podłączony jako dedykowany subagent projektu w AI Studio ze statusem CONNECTED_AI_STUDIO.`,
+        verificationSummary: `Podłączono subagenta Bastilla Mitek do wprowadzania zmian w tym projekcie w AI Studio · ${reportId}`,
+        systemImpact: `Subagent Bastilla Mitek (Linux Shadow SI v3.0.0) został podłączony jako dedykowany subagent projektu w AI Studio ze statusem CONNECTED_AI_STUDIO.`,
       },
     };
   }
@@ -1507,8 +1507,8 @@ export function buildTerminalExecutionReport(
           `  • skrypty ratunkowe — stan 4 podpisanych skryptów Break-Glass na Lucy_01\n` +
           `  • ls [katalog] / cat <plik> / grep <fraza> / find <fraza> — inspekcja plików systemu i projektu (np. cat package.json, ls src)\n` +
           `  • echo <tekst> / calc <działanie> / sha256 <tekst> / dmesg / journalctl / history / env — narzędzia powłoki Linux\n` +
-          `  • nikola <zadanie> — bezpośrednie zlecenie zadania subagentowi Nikola w projekcie AI Studio\n` +
-          `  • Dowolne polecenie, pytanie lub /root <treść> — terminal analizuje i odpowiada z użyciem silnika AI Nikola.`,
+          `  • nikola <zadanie> — bezpośrednie zlecenie zadania subagentowi Bastilla Mitek w projekcie AI Studio\n` +
+          `  • Dowolne polecenie, pytanie lub /root <treść> — terminal analizuje i odpowiada z użyciem silnika AI Bastilla Mitek.`,
         verificationSummary: `Wyświetlono pełną instrukcję poleceń powłoki · ${reportId}`,
         systemImpact: `Wyświetlono kompletną listę poleceń obsługiwanych przez terminal ${state.osName}.`,
       },
@@ -2231,7 +2231,7 @@ export function buildTerminalExecutionReport(
           `${listText}\n\n` +
           `• Podpis integralności: sha256:${checksum} · EXIT_CODE=0`,
         verificationSummary: `Skarbiec Operatora v3.0.0 (${items.length} wpisów) · ${reportId}`,
-        systemImpact: 'Odczytano lokalny Skarbiec Operatora v3.0.0 zintegrowany z Nikolą.',
+        systemImpact: 'Odczytano lokalny Skarbiec Operatora v3.0.0 zintegrowany z Bastillą Mitek.',
       },
     };
   }

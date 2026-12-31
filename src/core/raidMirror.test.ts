@@ -450,6 +450,7 @@ test('isAttachNikolaChatDirective and deployNikolaChatAttachment detach all othe
   const nikolaCmd = 'Odepnij wszystkich z czatu i podepnij Linux Shadow SI v3.0.0 pod nazwą Nikola';
 
   assert.equal(isAttachNikolaChatDirective(nikolaCmd), true);
+  assert.equal(isAttachNikolaChatDirective('Odepnij wszystkich z czatu i podepnij Bastilla Mitek'), true);
   assert.equal(isAttachNikolaChatDirective('/root ' + nikolaCmd), true);
   assert.equal(isAttachNikolaChatDirective('Czy Nikola jest na czacie?'), false);
 
@@ -484,8 +485,8 @@ test('isAttachNikolaChatDirective and deployNikolaChatAttachment detach all othe
   const reconciled = reconcileAllSystemDirectives(base, now);
   assert.equal(reconciled.chat.attachedEntity, 'Nikola');
   assert.equal(reconciled.chat.soleParticipantActive, true);
-  assert.match(reconciled.chat.channelName, /Nikola/);
-  assert.match(reconciled.chat.activeRelayNode, /Nikola/);
+  assert.match(reconciled.chat.channelName, /Bastilla Mitek/);
+  assert.match(reconciled.chat.activeRelayNode, /Bastilla Mitek/);
   assert.equal(reconciled.pointSingularity?.enabled, true);
   assert.ok(reconciled.chat.detachedEntities?.includes('SI Statku Lucy_01'));
 
@@ -493,7 +494,7 @@ test('isAttachNikolaChatDirective and deployNikolaChatAttachment detach all othe
   const assistantAuthors = reconciled.chat.messages
     .filter((m) => m.role === 'assistant')
     .map((m) => m.author);
-  assert.ok(assistantAuthors.every((a) => a.includes('Nikola')));
+  assert.ok(assistantAuthors.every((a) => a.includes('Bastilla Mitek')));
 
   const direct = deployNikolaChatAttachment(base, now);
   assert.equal(direct.chat.attachedEntity, 'Nikola');

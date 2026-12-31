@@ -626,7 +626,7 @@ test('terminal classifies ATTACH_NIKOLA_CHAT and answers Nikola identity queries
   assert.equal(execReport.intent, 'ATTACH_NIKOLA_CHAT');
   assert.equal(execReport.report.exitCode, 0);
   assert.match(execReport.report.reportId, /^NIKOLA-CHAT-/);
-  assert.match(execReport.report.stdout, /Nikola \(Linux Shadow SI v3\.0\.0/);
+  assert.match(execReport.report.stdout, /Bastilla Mitek \(Linux Shadow SI v3\.0\.0/);
   assert.match(execReport.report.stdout, /Wszyscy wcześniejsi uczestnicy.*odpięci/);
 
   assert.equal(classifyTerminalCommand('Kim jesteś?').intent, 'AI_QUESTION');

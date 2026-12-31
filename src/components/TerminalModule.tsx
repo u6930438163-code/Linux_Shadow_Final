@@ -1,9 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { ShadowSiSystemState } from '../types/systemState';
-import {
-  UnrealEngineViewport,
-  type UnrealEntitySelection,
-} from './UnrealEngineViewport';
+import type { UnrealEntitySelection } from './UnrealEngineViewport';
+import { LazyViewport } from './LazyViewport';
 
 interface TerminalModuleProps {
   state: ShadowSiSystemState;
@@ -27,6 +25,7 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
   focusTargetId,
 }) => {
   const [termInput, setTermInput] = useState('');
+  const [showScene, setShowScene] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   const [termHistoryCursor, setTermHistoryCursor] = useState<number | null>(null);
   const [rootModeActive, setRootModeActive] = useState(false);
   const [selectedEntity, setSelectedEntity] = useState<UnrealEntitySelection | null>(null);
@@ -95,7 +94,7 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
   return (
     <div className="flex flex-col gap-6">
       {/* Interactive Wizualizacja Three.js Console Window */}
-      <div className="bg-[#0f131d] border border-slate-800 rounded-xl flex flex-col h-[540px] overflow-hidden">
+      <div className="bg-[#0f131d] border border-slate-800 rounded-xl shadow-terminal-panel flex flex-col min-w-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-[#141a28] border-b border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
             <span className="font-mono text-xs font-bold text-cyan-400 shrink-0">
@@ -179,12 +178,12 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
         <div
           ref={outputRef}
           data-testid="terminal-output-log"
-          className="flex-1 p-4 font-mono text-xs overflow-y-auto space-y-3 bg-[#080b12]"
+          className="shadow-terminal-log flex-1 min-h-0 min-w-0 p-3 sm:p-4 font-mono text-xs overflow-y-auto space-y-3 bg-[#080b12]"
         >
           {state.linux.terminalHistory.length === 0 ? (
             <div className="text-slate-400 leading-relaxed space-y-2">
               <p>
-                Interaktywny Terminal <span className="text-cyan-300 font-semibold">{state.osName}</span> — aktywny interpreter <span className="text-emerald-300 font-semibold">Nikola AI Shell</span> (obsługuje dowolne polecenie, komendy Linux, pliki projektu i dyrektywy <span className="text-amber-300">/root</span>).
+                Interaktywny Terminal <span className="text-cyan-300 font-semibold">{state.osName}</span> — aktywny interpreter <span className="text-emerald-300 font-semibold">Bastilla Mitek AI Shell</span> (obsługuje dowolne polecenie, komendy Linux, pliki projektu i dyrektywy <span className="text-amber-300">/root</span>).
               </p>
               <p className="text-slate-500">
                 Przykłady: `sysinfo`, `ls src`, `cat package.json`, `grep invokeLucy`, `echo test`, `256 * 12`, `nikola status`, `help` albo dowolne pytanie/zadanie po polsku lub angielsku.
@@ -238,7 +237,7 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
           {isTermRunning && (
             <div className="flex items-center gap-2 text-cyan-300 bg-[#0f131d] border border-cyan-500/30 rounded-lg px-3 py-2.5">
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-              <span>Nikola wykonuje polecenie w terminalu...</span>
+              <span>Bastilla Mitek wykonuje polecenie w terminalu...</span>
             </div>
           )}
         </div>
@@ -261,7 +260,7 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
         {/* Terminal Interactive Input + /root Toggle */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-3 bg-[#141a28] border-t border-slate-800"
+          className="shadow-terminal-form flex flex-wrap items-center gap-2 p-3 bg-[#141a28] border-t border-slate-800 min-w-0"
         >
           <button
             type="button"
@@ -278,19 +277,25 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
           </button>
           <label
             htmlFor="terminal-command-input"
-            className="font-mono text-xs text-emerald-400 font-bold shrink-0 hidden sm:inline"
+            className="font-mono text-xs text-emerald-400 font-bold shrink-0 hidden xl:inline"
           >
             {state.linux.currentUser}@{state.linux.hostname}:~#
           </label>
           <input
             id="terminal-command-input"
             type="text"
+            aria-label="Polecenie terminala"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
             value={termInput}
             onChange={(e) => {
               setTermInput(e.target.value);
               setTermHistoryCursor(null);
             }}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
               const cmds = state.linux.terminalHistory.map((h) => h.command);
               if (e.key === 'ArrowUp' && cmds.length > 0) {
                 e.preventDefault();
@@ -315,7 +320,7 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
                 ? 'Wpisz dowolną dyrektywę /root (systemową, analizę AI lub wdrożenie)...'
                 : 'Wpisz dowolne polecenie (np. ls src, cat package.json, echo, 256*12, pytanie AI lub /root ...)'
             }
-            className="flex-1 min-w-[200px] bg-[#080b12] border border-slate-800 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500 placeholder-slate-500"
+            className="shadow-terminal-input flex-1 min-w-0 bg-[#080b12] border border-slate-800 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-500 placeholder-slate-500"
           />
           <button
             type="submit"
@@ -337,8 +342,12 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
             Flota: {state.fleet.vessels.length} jedn. · Wdrożenia /root: {deployedAssets.length} · {state.unrealEngine.renderResolution}
           </span>
         </div>
-        <div className="h-[320px] w-full">
-          <UnrealEngineViewport
+        <button type="button" aria-expanded={showScene} onClick={() => setShowScene(value => !value)}
+          className="self-start px-3 py-2 rounded-lg border border-slate-700 text-cyan-300 text-xs">
+          {showScene ? 'Zwiń scenę 3D' : 'Pokaż scenę 3D'}
+        </button>
+        {showScene && <div className="shadow-scene h-[320px] w-full min-w-0">
+          <LazyViewport
             engine={state.unrealEngine}
             vessels={state.fleet.vessels}
             deployedAssets={deployedAssets}
@@ -349,7 +358,7 @@ export const TerminalModule: React.FC<TerminalModuleProps> = ({
             lastPulseTargetId={effectivePulseTarget}
             focusTargetId={effectiveFocusTarget}
           />
-        </div>
+        </div>}
       </div>
     </div>
   );

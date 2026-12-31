@@ -100,3 +100,135 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(245, 158, 11, 0.55);
 }
+
+/* Flexible content and touch-safe form controls across all modules. */
+.shadow-shell, .shadow-main, .shadow-main > *, .shadow-shell .grid > *, .shadow-shell .flex > * {
+  min-inline-size: 0;
+}
+.shadow-shell :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 42px;
+  line-height: 1.5;
+}
+.shadow-shell :where(input, textarea, select, button, a) {
+  scroll-margin-block: 12px;
+}
+.shadow-shell :where(input, textarea, select):focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+.shadow-shell :where(button, a) {
+  touch-action: manipulation;
+}
+.shadow-shell :where(p, h1, h2, h3, label, .break-words, .whitespace-pre-wrap) {
+  overflow-wrap: anywhere;
+}
+.shadow-shell :where(pre) {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.shadow-chat-panel {
+  height: clamp(36rem, calc(100dvh - 9rem), 52.5rem);
+}
+.shadow-chat-log, .shadow-terminal-log {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+.shadow-chat-input {
+  min-height: 56px;
+  max-height: 256px;
+  overflow-y: auto;
+}
+.shadow-terminal-panel {
+  height: clamp(28rem, calc(100dvh - 7rem), 38rem);
+}
+.shadow-terminal-input {
+  min-inline-size: min(100%, 12rem);
+}
+.shadow-composer-actions button, .shadow-terminal-form button {
+  min-height: 42px;
+}
+.shadow-submit-actions button {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 767px) {
+  .shadow-shell {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .shadow-shell :where(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), textarea, select) {
+    font-size: 16px;
+    min-block-size: 46px;
+  }
+  .shadow-shell :where(form button, header button) {
+    min-block-size: 44px;
+  }
+  .shadow-header-controls {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shadow-header-controls > button {
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .shadow-header-controls > button:last-child {
+    grid-column: 1 / -1;
+  }
+  .shadow-mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  .shadow-mobile-nav > button {
+    text-align: left;
+    white-space: normal;
+  }
+  .shadow-chat-panel, .shadow-terminal-panel {
+    height: auto;
+  }
+  .shadow-chat-log {
+    min-height: 16rem;
+    max-height: min(34rem, 55dvh);
+  }
+  .shadow-terminal-log {
+    min-height: 13rem;
+    max-height: min(28rem, 52dvh);
+  }
+  .shadow-terminal-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+  .shadow-terminal-input {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+    min-inline-size: 0;
+  }
+  .shadow-composer-actions {
+    align-items: stretch;
+  }
+  .shadow-submit-actions {
+    flex: 1 1 12rem;
+  }
+  .shadow-composer-actions button {
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .shadow-scene {
+    height: 380px;
+    max-height: 70dvh;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+  .shadow-mobile-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -226,7 +226,7 @@ export async function invokeNikolaFreeformChat(
   const systemInstruction =
     input.language === 'en'
       ? [
-          `You are **Nikola**, the conversational AI interface of **${input.state.osName}** (operator: ${operator}), collaborating with project subagent **${subagentName}** (connected via server-side Gemini API in AI Studio).`,
+          `You are **Bastilla Mitek**, the conversational AI interface of **${input.state.osName}** (operator: ${operator}), collaborating with project subagent **${subagentName}** (connected via server-side Gemini API in AI Studio).`,
           'You hold natural, intelligent, helpful free-form conversations in English (or Polish if the user switches) on ANY topic: general knowledge, science, history, programming, Linux, system design, math, creative ideas, and the live state of this application.',
           'Rules:',
           '1. Answer directly, warmly, and naturally. NEVER output robotic refusal banners like "insufficient verified context" or dump unrelated telemetry cards on casual/general questions.',
@@ -239,7 +239,7 @@ export async function invokeNikolaFreeformChat(
           snapshot,
         ].join('\n')
       : [
-          `Jesteś **Nikola**, rozmowny interfejs SI systemu **${input.state.osName}** (Operator: ${operator}), współpracujący z subagentem projektowym **${subagentName}** (podłączonym przez serwerowy klucz Gemini API w AI Studio).`,
+          `Jesteś **Bastilla Mitek**, rozmowny interfejs SI systemu **${input.state.osName}** (Operator: ${operator}), współpracujący z subagentem projektowym **${subagentName}** (podłączonym przez serwerowy klucz Gemini API w AI Studio).`,
           'Prowadzisz naturalną, inteligentną, swobodną rozmowę po polsku (lub po angielsku, jeśli użytkownik pisze po angielsku) na DOWOLNY temat: wiedza ogólna, nauka, historia, programowanie, Linux, architektura, matematyka, pomysły, pisanie tekstów oraz bieżący stan tej aplikacji.',
           'Zasady:',
           '1. Odpowiadaj bezpośrednio, konkretnie i naturalnie — jak dobry, pomocny rozmówca. NIGDY nie zwracaj sztywnych komunikatów typu „niewystarczający zweryfikowany kontekst” i nie zalewaj użytkownika niezwiązaną kartą telemetrii na zwykłe pytania lub powitania.',

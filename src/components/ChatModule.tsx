@@ -1,10 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ShadowSiSystemState, HybridChatTarget } from '../types/systemState';
 import { MarkdownMessage } from './MarkdownMessage';
-import {
-  UnrealEngineViewport,
-  type UnrealEntitySelection,
-} from './UnrealEngineViewport';
+import type { UnrealEntitySelection } from './UnrealEngineViewport';
+import { LazyViewport } from './LazyViewport';
 
 const ChatAvatar: React.FC<{ kind: 'operator' | 'ai'; label: string }> = ({ kind, label }) => (
   <div
@@ -15,7 +13,7 @@ const ChatAvatar: React.FC<{ kind: 'operator' | 'ai'; label: string }> = ({ kind
     }`}
     title={label}
   >
-    {kind === 'operator' ? 'R' : 'N'}
+    {kind === 'operator' ? 'R' : 'B'}
     <span
       className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#080b12] ${
         kind === 'operator' ? 'bg-cyan-400' : 'bg-emerald-400'
@@ -56,7 +54,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
   const [chatInput, setChatInput] = useState('');
   const [isDelegatingTask, setIsDelegatingTask] = useState(false);
   const [rootModeActive, setRootModeActive] = useState(false);
-  const [show3DStage, setShow3DStage] = useState(true);
+  const [show3DStage, setShow3DStage] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   const [subagentPanelExpanded, setSubagentPanelExpanded] = useState(false);
   const [selectedEntity, setSelectedEntity] = useState<UnrealEntitySelection | null>(null);
   const [localPulseNonce, setLocalPulseNonce] = useState(0);
@@ -65,6 +63,13 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const chatLogRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const input = chatInputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, Math.max(100, Math.min(256, (window.visualViewport?.height || window.innerHeight) * 0.35)))}px`;
+  }, [chatInput]);
 
   const scrollChatToLatest = () => {
     const el = chatLogRef.current;
@@ -88,16 +93,16 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
   const isNikolaAttached =
     state.chat.attachedEntity === 'Nikola' ||
     Boolean(state.chat.soleParticipantActive) ||
-    Boolean(state.chat.channelName?.includes('Nikola'));
+    Boolean((state.chat.channelName?.includes('Nikola') || state.chat.channelName?.includes('Bastilla Mitek')));
 
   const isNikolaSubagentConnected =
     state.nikolaAgent?.bridgeStatus === 'CONNECTED_AI_STUDIO' ||
     state.nikolaAgent?.bridgeMode === 'AI_STUDIO_PROJECT_SUBAGENT';
 
   const osLabel = state.osName || 'Linux Shadow SI v4.0.0';
-  const subagentDisplayName = state.nikolaAgent?.displayName || 'Bastilla Mitek';
+  const subagentDisplayName = 'Bastilla Mitek';
   const chatTargetOptions: Array<{ id: HybridChatTarget; label: string }> = [
-    { id: 'NIKOLA_AI', label: 'Nikola · Czat AI' },
+    { id: 'NIKOLA_AI', label: 'Bastilla Mitek · Czat AI' },
   ];
 
   const handleDispatchPrompt = async (rawPrompt: string, clearComposer = false) => {
@@ -114,7 +119,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
     setLocalPulseNonce((n) => n + 1);
     setLocalPulseTargetId(selectedEntity?.id || null);
     await onSendMessage(finalPrompt);
-    requestAnimationFrame(() => chatInputRef.current?.focus());
+    requestAnimationFrame(() => chatInputRef.current?.focus({ preventScroll: true }));
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -166,10 +171,10 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
         ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6 items-start min-w-0">
       {/* LEFT INTERACTIVE UNREAL ENGINE 5.5 3D STAGE */}
       {show3DStage && (
-        <div className="lg:col-span-5 flex flex-col gap-4">
+        <div className="lg:col-span-5 flex flex-col gap-4 min-w-0 order-2 lg:order-1">
           <div className="bg-[#0f131d] border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -190,8 +195,8 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
               </button>
             </div>
 
-            <div className="h-[340px] w-full">
-              <UnrealEngineViewport
+            <div className="shadow-scene h-[340px] w-full min-w-0">
+              <LazyViewport
                 engine={state.unrealEngine}
                 vessels={state.fleet.vessels}
                 deployedAssets={deployedAssets}
@@ -288,13 +293,13 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
       )}
 
       {/* RIGHT INTERACTIVE CHAT AI STREAM */}
-      <div className={show3DStage ? 'lg:col-span-7' : 'lg:col-span-12'}>
-        <div className="bg-[#0f131d] border border-slate-800 rounded-xl flex flex-col min-h-[640px] h-[calc(100vh-140px)] max-h-[840px] overflow-hidden">
+      <div className={`min-w-0 order-1 lg:order-2 ${show3DStage ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+        <div className="bg-[#0f131d] border border-slate-800 rounded-xl shadow-chat-panel flex flex-col min-w-0 overflow-hidden">
           <div className="px-3.5 sm:px-5 py-3 bg-[#141a28] border-b border-slate-800 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
                     <h1 className="font-bold text-slate-100 text-sm sm:text-base">
-                      {state.chat.channelName}
+                      {state.chat.channelName.replace(/\bNikola\b/g, 'Bastilla Mitek')}
                     </h1>
                     {isNikolaAttached && (
                       <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-mono text-[11px] flex items-center gap-1.5">
@@ -356,7 +361,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
 
             <div className="text-[11px] text-slate-400 font-mono flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-2 border-t border-slate-800/70 tabular-nums leading-relaxed">
               <span>
-                Tożsamość: <span className="text-emerald-300">Nikola · {osLabel}</span>
+                Tożsamość: <span className="text-emerald-300">Bastilla Mitek · {osLabel}</span>
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-cyan-300">Swobodny Czat Gemini: Aktywny</span>
@@ -371,7 +376,7 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
           <div
             ref={chatLogRef}
             data-testid="chat-output-log"
-            className="flex-1 p-3.5 sm:p-5 overflow-y-auto space-y-4 sm:space-y-5 bg-[#080b12]"
+            className="shadow-chat-log flex-1 min-h-0 min-w-0 p-3 sm:p-5 overflow-y-auto space-y-4 sm:space-y-5 bg-[#080b12]"
           >
             {isNikolaSubagentConnected && (
               <section className="rounded-xl border border-emerald-500/30 bg-[#0c111b] px-3 py-2 space-y-2" aria-label={`Status i zadania subagenta ${subagentDisplayName}`}>
@@ -473,12 +478,12 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
                 <div className="space-y-1.5">
                   <div className="text-base font-semibold text-slate-100">
                     {isNikolaAttached
-                      ? `Dedykowany Czat SI · Nikola (${osLabel})`
+                      ? `Dedykowany Czat SI · Bastilla Mitek (${osLabel})`
                       : `Interaktywny Czat SI · Wizualizacja Three.js + ${osLabel}`}
                   </div>
                   <p className="text-xs text-slate-400 font-mono leading-relaxed">
                     {isNikolaAttached
-                      ? 'Wszyscy pozostali uczestnicy i boty zostali pomyślnie odpięci. Rozmawiasz wyłącznie z Nikolą (punkt osobliwości czasoprzestrzennej 0D · dt = 0.00 ms).'
+                      ? 'Wszyscy pozostali uczestnicy i boty zostali pomyślnie odpięci. Rozmawiasz wyłącznie z Bastillą Mitek (punkt osobliwości czasoprzestrzennej 0D · dt = 0.00 ms).'
                       : `Zadawaj pytania po polsku lub po angielsku, zaznaczaj obiekty w wizualizacji 3D albo wykonuj komendy /root. Model i telemetria są stanami aplikacji; brak zewnętrznych pomiarów sprzętowych. Model: ${state.vllmEngine.modelId}.`}
                   </p>
                 </div>
@@ -507,12 +512,12 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
                   >
                     <ChatAvatar
                       kind={isOperator ? 'operator' : 'ai'}
-                      label={isOperator ? 'Root · Shadow SI Operator' : msg.author || 'Shadow SI AI'}
+                      label={isOperator ? 'Root · Shadow SI Operator' : msg.author?.replace(/\bNikola\b/g, 'Bastilla Mitek') || 'Bastilla Mitek'}
                     />
                     <div className={`min-w-0 flex-1 ${isOperator ? 'items-end' : 'items-start'} flex flex-col`}>
-                      <div className="flex items-center gap-2 mb-1 px-1 text-xs font-mono text-slate-400 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1 px-1 text-xs font-mono text-slate-400 tabular-nums min-w-0">
                         <span className="font-semibold text-slate-300">
-                          {isOperator ? 'Root · Mateusz Mitek' : msg.author}
+                          {isOperator ? 'Root · Mateusz Mitek' : (msg.author?.replace(/\bNikola\b/g, 'Bastilla Mitek') || 'Bastilla Mitek')}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{new Date(msg.timestamp).toLocaleTimeString()}</span>
@@ -608,19 +613,21 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
           {/* Interactive Composer + /root Mode */}
           <form
             onSubmit={handleFormSubmit}
-            className="flex flex-col sm:flex-row sm:items-end gap-2.5 p-3 sm:p-4 bg-[#141a28] border-t border-slate-800"
+            className="shadow-composer flex flex-col gap-2.5 p-3 sm:p-4 bg-[#141a28] border-t border-slate-800 min-w-0"
           >
             <label htmlFor="chat-message-input" className="sr-only">
-              {`Wiadomość do Nikoli (${osLabel})`}
+              {`Wiadomość do Bastilla Mitek (${osLabel})`}
             </label>
             <textarea
               ref={chatInputRef}
               id="chat-message-input"
               rows={2}
+              enterKeyHint="send"
+              autoComplete="off"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                   e.preventDefault();
                   handleFormSubmit(e);
                 }
@@ -628,11 +635,11 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
               placeholder={
                 rootModeActive
                   ? 'Wpisz rozkaz /root (Enter wysyła)...'
-                  : 'Napisz dowolną wiadomość do Nikoli (Enter wysyła)...'
+                  : 'Napisz dowolną wiadomość do Bastilla Mitek (Enter wysyła)...'
               }
-              className="w-full sm:flex-1 bg-[#080b12] border border-slate-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 resize-none leading-relaxed placeholder-slate-500"
+              className="shadow-chat-input w-full min-w-0 bg-[#080b12] border border-slate-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 resize-none leading-relaxed placeholder-slate-500"
             />
-            <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div className="shadow-composer-actions flex flex-wrap items-center gap-2 min-w-0">
               <button
                 type="button"
                 aria-pressed={rootModeActive}
@@ -646,10 +653,10 @@ export const ChatModule: React.FC<ChatModuleProps> = ({
               >
                 /root
               </button>
-              <div className="flex items-center gap-2">
+              <div className="shadow-submit-actions flex flex-1 flex-wrap items-center gap-2 min-w-0">
                 <button
                   type="submit"
-                  disabled={isChatSubmitting || !chatInput.trim()}
+                  disabled={isChatSubmitting || isDelegatingTask || !chatInput.trim()}
                   className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {isChatSubmitting ? 'Przetwarzanie...' : 'Wyślij'}

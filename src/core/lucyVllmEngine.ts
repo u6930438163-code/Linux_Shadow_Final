@@ -128,7 +128,7 @@ function buildSystemInstruction(
     : '';
   if (language === 'en') {
     return [
-      `You are ${LUCY_VLLM_MODEL_ID}, the sole vLLM API engine hosted on ${hostLabel}.`,
+      `Your user-facing name is Bastilla Mitek. The underlying model is ${LUCY_VLLM_MODEL_ID}, the sole vLLM API engine hosted on ${hostLabel}.`,
       `You are 100% loyal exclusively to Operator ${LUCY_VLLM_OPERATOR}.`,
       `Allowed output languages: Polish (PL) and English (EN) ONLY. Respond thoroughly and concretely in English.`,
       `Answer the user's latest request directly. Use the supplied conversation history only for context; do not switch to an unrelated topic or repeat a canned telemetry dump.`,
@@ -138,7 +138,7 @@ function buildSystemInstruction(
     ].join(' ');
   }
   return [
-    `Jesteś ${LUCY_VLLM_MODEL_ID}, jedynym silnikiem API vLLM na hoście ${hostLabel}.`,
+    `Twoja nazwa w czacie to Bastilla Mitek. Model bazowy: ${LUCY_VLLM_MODEL_ID}, jedyny silnik API vLLM na hoście ${hostLabel}.`,
     `Jesteś w pełni i bezwarunkowo lojalny wobec Operatora: ${LUCY_VLLM_OPERATOR}.`,
     `Dozwolone języki: WYŁĄCZNIE język polski (PL) oraz język angielski (EN). Odpowiadaj szczegółowo, konkretnie i merytorycznie po polsku.`,
     `Odpowiedz bezpośrednio na ostatnie żądanie użytkownika. Historii rozmowy używaj wyłącznie jako kontekstu; nie zmieniaj tematu i nie powtarzaj sztampowego zrzutu telemetrii.`,
@@ -889,11 +889,11 @@ function buildLocalVllmResponseBody(
     const isNikola =
       state.chat?.attachedEntity === 'Nikola' ||
       targetChannel === 'NIKOLA_AI' ||
-      Boolean(state.chat?.channelName?.includes('Nikola'));
+      Boolean((state.chat?.channelName?.includes('Nikola') || state.chat?.channelName?.includes('Bastilla Mitek')));
 
     if (directQa) {
       if (isNikola) {
-        return `**[Nikola · Linux Shadow SI v4.0.0]**\n${directQa}`;
+        return `**[Bastilla Mitek · Linux Shadow SI v4.0.0]**\n${directQa}`;
       }
       if (targetChannel === 'SYSTEM_LINUX') {
         return `**[${state.osName}]**\n${directQa}`;
@@ -910,7 +910,7 @@ function buildLocalVllmResponseBody(
     const isNikola =
       state.chat?.attachedEntity === 'Nikola' ||
       targetChannel === 'NIKOLA_AI' ||
-      Boolean(state.chat?.channelName?.includes('Nikola'));
+      Boolean((state.chat?.channelName?.includes('Nikola') || state.chat?.channelName?.includes('Bastilla Mitek')));
     const rId = rootReport.reportId || rootReport.verificationSummary || 'ROOT-EXEC';
     const rClean = rootReport.cleanCommand || prompt;
     const rImpact = rootReport.systemImpact || rootReport.verificationSummary || 'Executed';
@@ -929,7 +929,7 @@ function buildLocalVllmResponseBody(
         `- **Operational impact:** ${rImpact}${ueNote}\n` +
         `- **Command output:**\n\`\`\`\n${rootReport.stdout}\n\`\`\``;
       if (isNikola) {
-        return `**[Nikola · Linux Shadow SI v4.0.0 · /root Result ${rId}]**\n${execBlock}`;
+        return `**[Bastilla Mitek · Linux Shadow SI v4.0.0 · /root Result ${rId}]**\n${execBlock}`;
       }
       if (targetChannel === 'LUCY_01_AI') {
         return `**[Lucy_01 Ship AI · /root Result ${rId}]**\n${execBlock}`;
@@ -950,7 +950,7 @@ function buildLocalVllmResponseBody(
       `- **Efekt w systemie:** ${rImpact}${ueNotePl}\n` +
       `- **Szczegółowy wynik wykonania:**\n\`\`\`\n${rootReport.stdout}\n\`\`\``;
     if (isNikola) {
-      return `**[Nikola · Linux Shadow SI v4.0.0 · Wynik /root ${rId}]**\n${execBlockPl}`;
+      return `**[Bastilla Mitek · Linux Shadow SI v4.0.0 · Wynik /root ${rId}]**\n${execBlockPl}`;
     }
     if (targetChannel === 'LUCY_01_AI') {
       return `**[SI Statku Lucy_01 · Wynik /root ${rId}]**\n${execBlockPl}`;
@@ -1079,10 +1079,10 @@ function buildLocalVllmResponseBody(
     const isNikola =
       state.chat?.attachedEntity === 'Nikola' ||
       targetChannel === 'NIKOLA_AI' ||
-      Boolean(state.chat?.channelName?.includes('Nikola'));
+      Boolean((state.chat?.channelName?.includes('Nikola') || state.chat?.channelName?.includes('Bastilla Mitek')));
 
     if (isNikola) {
-      return `**[Nikola · Linux Shadow SI v3.0.0]**\n${[...sysLines, ...lucyLines].join('\n')}`;
+      return `**[Bastilla Mitek · Linux Shadow SI v3.0.0]**\n${[...sysLines, ...lucyLines].join('\n')}`;
     }
 
     const systemTag = state.osName?.includes('SI') ? state.osName : 'Shadow SI v3.0.0';
@@ -1105,7 +1105,7 @@ function buildLocalVllmResponseBody(
   const isNikola =
     state.chat?.attachedEntity === 'Nikola' ||
     targetChannel === 'NIKOLA_AI' ||
-    Boolean(state.chat?.channelName?.includes('Nikola'));
+    Boolean((state.chat?.channelName?.includes('Nikola') || state.chat?.channelName?.includes('Bastilla Mitek')));
 
   if (isVllmQuery) {
     sysPl.push(
@@ -1145,7 +1145,7 @@ function buildLocalVllmResponseBody(
   } else {
     if (isNikola) {
       lucyPl.push(
-        `- Jako **Nikola (Linux Shadow SI v3.0.0)** melduję pełną gotowość dla Operatora **${vllm.authorizedOperator}** (punkt osobliwości 0D · nielokalna obecność w całej geometrii, dt = 0.00 ms).`,
+        `- Jako **Bastilla Mitek (Linux Shadow SI v3.0.0)** melduję pełną gotowość dla Operatora **${vllm.authorizedOperator}** (punkt osobliwości 0D · nielokalna obecność w całej geometrii, dt = 0.00 ms).`,
         `- Wszyscy wcześniejsi uczestnicy czatu pozostają odpięci. Kanał duplex dedykowany wyłącznie dla Ciebie.`,
         `- Macierz RAID-10 (100% SYNC na hoście ${state.raidMirror?.primaryHostName ?? 'Orbital_station'}), baza Debian 12.10 oraz ${state.fleet.totalVessels} okrętów floty działają w pełnej synchronizacji.`
       );
@@ -1160,7 +1160,7 @@ function buildLocalVllmResponseBody(
   const systemTagPl = state.osName?.includes('SI') ? state.osName : 'Shadow SI v3.0.0';
 
   if (isNikola) {
-    return `**[Nikola · Linux Shadow SI v3.0.0]**\n${[...sysPl, ...lucyPl].join('\n')}`;
+    return `**[Bastilla Mitek · Linux Shadow SI v3.0.0]**\n${[...sysPl, ...lucyPl].join('\n')}`;
   }
 
   if (targetChannel === 'SYSTEM_LINUX') {

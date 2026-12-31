@@ -393,7 +393,8 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [renderMode, setRenderMode] = useState<UnrealRenderMode>('LIT');
   const [localFocusId, setLocalFocusId] = useState<string>('ALL');
-  const [liveFps, setLiveFps] = useState<number>(engine.fps || 120);
+  const [liveFps, setLiveFps] = useState<number>(0);
+  const [webglFailed, setWebglFailed] = useState(false);
   const [unrealStream, setUnrealStream] = useState<{ connected: boolean; streamUrl: string } | null>(null);
 
   useEffect(() => {
@@ -495,20 +496,28 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     if (unrealStream?.connected) return;
 
     const isSoftwareGl = detectSoftwareWebGL();
-    const width = Math.max(container.clientWidth || 640, 320);
-    const height = Math.max(container.clientHeight || 280, 220);
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-      alpha: false,
-    });
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const width = Math.max(container.clientWidth || 320, 1);
+    const height = Math.max(container.clientHeight || 220, 1);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl && !mobile,
+        powerPreference: mobile ? 'low-power' : 'high-performance',
+        alpha: false,
+      });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+    setWebglFailed(false);
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.enabled = !isSoftwareGl && !mobile;
 
     const canvas = renderer.domElement;
     canvas.style.display = 'block';
@@ -847,8 +856,8 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     // ResizeObserver for clean responsive sizing
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(Math.floor(entry.contentRect.width), 280);
-        const h = Math.max(Math.floor(entry.contentRect.height), 200);
+        const w = Math.max(Math.floor(entry.contentRect.width), 1);
+        const h = Math.max(Math.floor(entry.contentRect.height), 1);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
@@ -864,10 +873,16 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     let elapsed = 0;
     let fpsAccumulator = 0;
     let frameCounter = 0;
+    let visible = true;
+    const intersectionObserver = new IntersectionObserver(entries => {
+      visible = entries.some(entry => entry.isIntersecting);
+    });
+    intersectionObserver.observe(container);
 
     const afterDraw = (next: () => void) => {
       if (!isSoftwareGl) {
-        rafId = window.requestAnimationFrame(next);
+        if (mobile || reducedMotion) timerId = window.setTimeout(() => { rafId = window.requestAnimationFrame(next); }, reducedMotion ? 100 : 25);
+        else rafId = window.requestAnimationFrame(next);
         return;
       }
       const gl = renderer.getContext();
@@ -897,6 +912,13 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
 
     const tick = () => {
       if (disposed) return;
+      if (!visible || document.hidden) {
+        lastTickMs = performance.now();
+        fpsAccumulator = 0;
+        frameCounter = 0;
+        timerId = window.setTimeout(tick, 250);
+        return;
+      }
       const nowMs = performance.now();
       const dt = Math.min(0.1, Math.max(0.001, (nowMs - lastTickMs) / 1000));
       lastTickMs = nowMs;
@@ -1015,7 +1037,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       frameCounter += 1;
       if (fpsAccumulator >= 0.9) {
         const measured = Math.round(frameCounter / fpsAccumulator);
-        setLiveFps(offlineNow ? 0 : Math.min(120, Math.max(12, isSoftwareGl ? 60 : measured)));
+        setLiveFps(offlineNow ? 0 : measured);
         fpsAccumulator = 0;
         frameCounter = 0;
       }
@@ -1030,6 +1052,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
       resizeObserver.disconnect();
+      intersectionObserver.disconnect();
       canvas.removeEventListener('pointerdown', handlePointerDown);
       canvas.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
@@ -1159,10 +1182,9 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
           allowFullScreen
         />
       ) : (
-        <div
-          ref={mountRef}
-          className={`w-full flex-1 ${compact ? 'min-h-[210px]' : 'min-h-[240px]'}`}
-        />
+        <div ref={mountRef} className={`w-full flex-1 min-w-0 ${compact ? 'min-h-[150px]' : 'min-h-[160px]'}`}>
+          {webglFailed && <div className="p-4 text-xs text-slate-400" role="status">WebGL niedostępny w tej przeglądarce. Terminal i czat pozostają aktywne.</div>}
+        </div>
       )}
 
       {/* Bottom Compact Telemetry Strip */}

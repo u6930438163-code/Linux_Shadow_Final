@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type {
   ShadowSiSystemState,
   HamachiProtocolVersion,
@@ -54,7 +54,10 @@ export default function App() {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [expandedScriptId, setExpandedScriptId] = useState<string | null>('scr-lucy-takeover-01');
 
+  const stateFetchBusy = useRef(false);
   const fetchState = async () => {
+    if (stateFetchBusy.current) return;
+    stateFetchBusy.current = true;
     try {
       const res = await fetch('/api/state');
       if (!res.ok) throw new Error('Nie udało się pobrać stanu jądra Shadow SI v3.0.0.');
@@ -68,6 +71,7 @@ export default function App() {
       const msg = err instanceof Error ? err.message : 'Błąd połączenia z siecią wewnętrzną 25.240.0.1';
       setError(msg);
     } finally {
+      stateFetchBusy.current = false;
       setLoading(false);
     }
   };
@@ -87,8 +91,15 @@ export default function App() {
   useEffect(() => {
     fetchState();
     fetchAudit();
-    const interval = setInterval(fetchState, 4000);
-    return () => clearInterval(interval);
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') void fetchState();
+    };
+    const interval = setInterval(refreshVisible, 4000);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
   }, []);
 
   const executeTerminalCommand = async (rawCmd: string) => {
@@ -187,14 +198,14 @@ export default function App() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setChatError(data.error || 'Nie udało się utworzyć zadania subagenta Nikola.');
+        setChatError(data.error || 'Nie udało się utworzyć zadania subagenta Bastilla Mitek.');
         return false;
       }
       setState(data.state);
       return true;
     } catch (err) {
-      console.error('Nikola task delegation error:', err);
-      setChatError('Błąd połączenia podczas delegowania zadania do Nikoli.');
+      console.error('Bastilla Mitek task delegation error:', err);
+      setChatError('Błąd połączenia podczas delegowania zadania do Bastilla Mitek.');
       return false;
     }
   };
@@ -622,9 +633,9 @@ export default function App() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-[#070a12] text-slate-100 font-sans flex flex-col overflow-x-hidden">
+    <div className="shadow-shell min-h-dvh bg-[#070a12] text-slate-100 font-sans flex flex-col overflow-x-hidden">
       {/* TOP HEADER BAR — Responsive sticky header: single-row on xl+ (>=1280px), clean two-row on <1280px so 'Mesh & Hamachi', 'Shadow SI' and 'Synchronizuj system' are never hidden or clipped */}
-      <header className="bg-[#0f131d] border-b border-slate-800 sticky top-0 z-30 px-4 xl:px-5 py-3">
+      <header className="shadow-header bg-[#0f131d] border-b border-slate-800 lg:sticky top-0 z-30 px-3 sm:px-4 xl:px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
           <span className="font-bold tracking-tight text-slate-100 font-display text-[15px] whitespace-nowrap shrink-0">
             {state.osName || 'Linux Shadow SI v3.0.0'}
@@ -663,7 +674,7 @@ export default function App() {
           </nav>
 
           {/* Tactical controls — wrap cleanly on narrow viewports so 'Synchronizuj system' is never clipped */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="shadow-header-controls flex flex-wrap items-center gap-2">
             <button
               type="button"
               aria-pressed={isOfflineMode}
@@ -720,7 +731,7 @@ export default function App() {
         {/* Compact / Laptop / Preview-Pane / Mobile nav (< 1280px) — always shows full 'Mesh & Hamachi' and 'Shadow SI' labels without horizontal clipping */}
         <nav
           aria-label="Nawigacja modułów"
-          className="xl:hidden flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2.5 mt-2.5 border-t border-slate-800/80 text-xs font-medium"
+          className="shadow-mobile-nav xl:hidden flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2.5 mt-2.5 border-t border-slate-800/80 text-xs font-medium"
         >
           {(
             [
@@ -752,7 +763,7 @@ export default function App() {
 
       {/* OFFLINE MODE BANNER (EXTERNAL CONNECTIONS CUT) */}
       {isOfflineMode && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 pt-4">
+        <div className="max-w-[1920px] w-full mx-auto px-4 md:px-6 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#1e1017] border border-rose-500/55 rounded-lg px-4 py-2.5 text-xs text-rose-200 font-mono">
             <span>
               TRYB OFFLINE AKTYWNY: Wszystkie połączenia z zewnątrz (WAN / Internet / bramy zdalne) są całkowicie odcięte od systemu ({state.networkIsolation.blockedExternalEndpointsCount} zablokowanych punktów wyjścia).
@@ -771,7 +782,7 @@ export default function App() {
 
       {/* FLEET-ONLY BANNER (ENTIRE CONNECTED INFRASTRUCTURE EXTERNAL CONNECTIONS CUT) */}
       {isFleetOnlyMode && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 pt-4">
+        <div className="max-w-[1920px] w-full mx-auto px-4 md:px-6 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#1d170c] border border-amber-400/55 rounded-lg px-4 py-2.5 text-xs text-amber-200 font-mono">
             <span>
               TRYB TYLKO FLOTA AKTYWNY: Odcięto połączenia zewnętrzne w całej podłączonej infrastrukturze ({state.networkIsolation.isolatedInfrastructureCount} węzłów: rdzeń, Lucy_01, {connectedSshMcpCount}/{state.fleet.vessels.length} statków floty, vLLM, sensory, bazy). Aktywna wyłącznie zamknięta sieć wewnętrzna floty SSH+MCP.
@@ -790,7 +801,7 @@ export default function App() {
 
       {/* TOTAL ISOLATION / DISCONNECTED BANNER */}
       {state.allDisconnected && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 pt-4">
+        <div className="max-w-[1920px] w-full mx-auto px-4 md:px-6 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#1d1015] border border-rose-500/45 rounded-lg px-4 py-2.5 text-xs text-rose-200 font-mono">
             <span>
               TRYB PEŁNEJ IZOLACJI: Wszystkie połączenia (Double-VPN, vLLM :8000, bazy danych, flota Lucy_01, Wizualizacja Three.js i zewnętrzne AI) są rozłączone (0 aktywnych).
@@ -809,7 +820,7 @@ export default function App() {
 
       {/* GLOBAL FEEDBACK BANNER */}
       {actionNotice && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 md:px-6 pt-4">
+        <div className="max-w-[1920px] w-full mx-auto px-4 md:px-6 pt-4">
           <div className="flex items-center justify-between gap-4 bg-[#101c22] border border-emerald-500/40 rounded-lg px-4 py-2.5 text-xs text-emerald-200 font-mono">
             <span>{actionNotice}</span>
             <button
@@ -824,7 +835,7 @@ export default function App() {
       )}
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <main className="shadow-main flex-1 max-w-[1920px] w-full min-w-0 mx-auto p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-6">
         {activeSection === 'console' && (
           <>
             {/* LEFT COLUMN: Interactive Terminal & Wizualizacja Three.js 3D Viewport */}

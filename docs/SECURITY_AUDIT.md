@@ -47,3 +47,22 @@ przez aplikację); zalecane szyfrowanie dysku i ograniczenie dostępu systemoweg
 Publiczny dostęp wymaga HTTPS i poprawnej konfiguracji tokenu, a synchronizacja
 — praw do docelowego repozytorium i uruchomienia timera na docelowym klonie.
 Nie uruchamiaj usług jako root. Nie publikuj w publicznym repo prywatnych danych.
+
+## Drugi etap: aktualizacje i responsywność
+
+- Uaktualniono Express do 5.3.0, Three.js do 0.188.0, dotenv do 18.0.10,
+  Motion do 15.1.0, Lucide do 1.98.0 oraz zgodne definicje typów.
+  Zachowano typy Node 22 zgodne z runtime CI.
+- Końcowy npm audit: 0 zgłoszonych podatności (łącznie z zależnościami dev).
+  npm run check: sukces; 80 testów aplikacji i 5 testów synchronizacji.
+- Test rzeczywistej przeglądarki Chromium na pięciu ekranach (320×640,
+  390×844, 768×1024, 1280×800 i 1920×1080): PASS, bez błędów JavaScript.
+  Nawigacja wszystkich modułów, pola terminala i skarbca, automatyczny wzrost
+  pola czatu, brak poziomego przewijania i kontrola dostępu HTTP.
+- Główny pakiet JS: ok. 966 kB → 376 kB; osobny pakiet 3D (~605 kB)
+  ładowany na żądanie. To porównanie rozmiaru buildów, a nie pomiar czasu
+  odpowiedzi modelu. Wciąż występuje ostrzeżenie rozmiaru pakietu 3D.
+- Ujednolicono nazwę Bastilla Mitek; zachowano starsze identyfikatory API
+  i migrację historii dla zgodności z istniejącymi danymi.
+- Brak projektu Unity w repozytorium. Zaktualizowano rzeczywiście używany
+  Three.js; zewnętrzny Unreal Pixel Streaming wymaga osobnego dostępu.
