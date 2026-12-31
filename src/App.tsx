@@ -231,22 +231,6 @@ export default function App() {
     }
   };
 
-  const handleRotateSecureChannel = async () => {
-    try {
-      const res = await fetch('/api/chat/secure-channel', { method: 'POST' });
-      if (res.ok) {
-        const data = await res.json();
-        setState(data.state);
-        setActionNotice(
-          `Przełączono na nowy zabezpieczony kanał wyłączny ${data.state?.chat?.duplexChannelId || ''} (Bastilla Mitek).`
-        );
-      }
-    } catch (err) {
-      console.error('Rotate secure channel error:', err);
-      setChatError('Nie udało się utworzyć nowego zabezpieczonego kanału.');
-    }
-  };
-
   const handleToggleAutonomous = async (nextEnabled: boolean) => {
     try {
       const res = await fetch('/api/system/autonomous', {
@@ -1694,7 +1678,6 @@ export default function App() {
               onDismissError={() => setChatError(null)}
               onSendMessage={sendChatMessage}
               onClearMessages={handleClearChatMessages}
-              onRotateSecureChannel={handleRotateSecureChannel}
               lastPulseNonce={uePulseNonce}
               lastPulseTargetId={uePulseTargetId}
               focusTargetId={ueFocusTargetId}

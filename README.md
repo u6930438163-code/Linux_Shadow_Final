@@ -71,3 +71,7 @@ npm run test:ui
 ```
 
 Testy obejmują produkcyjny serwer HTTP i pięć rozmiarów ekranu.
+
+## Prywatny MCP / Cloudflare
+
+[Konfiguracja i testy konektora](docs/MCP-CLOUDFLARE.md).

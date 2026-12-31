@@ -1,4 +1,5 @@
 import express from 'express';
+import { startShadowRelay } from './cloudflare/relay-agent.mjs';
 import { createServer as createViteServer } from 'vite';
 import fs from 'fs';
 import path from 'path';
@@ -3004,6 +3005,7 @@ async function startServer() {
   }
 
   app.listen(PORT, security.host, () => {
+    startShadowRelay();
     console.log(`Shadow SI v3.0.0 server running on http://localhost:${PORT}`);
   });
 }

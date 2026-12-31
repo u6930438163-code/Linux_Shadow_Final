@@ -1400,6 +1400,19 @@ export function reconcileAllSystemDirectives(
     working = deployShadowSiV4Upgrade(working, nowIso);
   }
 
+  // Reconciliation must not replace the operator's already-selected exclusive chat.
+  // The label is application state, not evidence of a separate cryptographic tunnel.
+  const prior = state.chat;
+  if (prior?.duplexChannelId?.startsWith('sec-bastilla-') &&
+      prior.attachedEntity === 'Bastilla Mitek' && prior.soleParticipantActive) {
+    working = { ...working, chat: { ...working.chat,
+      duplexChannelId: prior.duplexChannelId, channelName: prior.channelName,
+      activeRelayNode: prior.activeRelayNode, encryptionMode: prior.encryptionMode,
+      attachedEntity: prior.attachedEntity, attachedVersion: prior.attachedVersion,
+      detachedEntities: prior.detachedEntities, soleParticipantActive: true,
+      messages: prior.messages,
+    } };
+  }
   return working;
 }
 
