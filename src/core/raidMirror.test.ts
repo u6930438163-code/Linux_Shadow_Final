@@ -27,6 +27,7 @@ import { createDefaultNetworkIsolationState } from './networkIsolation';
 import { createDefaultSensorGrid, createFullLucyFleetVessels } from './sensorMesh';
 import { createDefaultShadowSiState } from './shadowSiMigration';
 import { createDefaultEmergencyRecoveryState } from './emergencyRecovery';
+import { activateSoleSecureBastillaChannel } from './nikolaAgent';
 import type { ShadowSiSystemState } from '../types/systemState';
 
 function createFixtureState(fleetOnly = true): ShadowSiSystemState {
@@ -591,5 +592,29 @@ test('isShadowSiV4Directive and deployShadowSiV4Upgrade upgrade to Linux Shadow 
   assert.equal(direct.version, 'SI-4.0.0');
   assert.equal(direct.shadowSi?.ragContextTokens, 16777216);
 });
+
+test('reconcileAllSystemDirectives preserves exclusive Bastilla Mitek secure chat channel across syncs', () => {
+  const base = createFixtureState(true);
+  const now = '2026-12-31T10:00:00.000Z';
+  base.linux.terminalHistory = [
+    {
+      id: 't-v4-1',
+      command: '/root Wdrażaj Linux Shadow SI v4.0.0 i podłącz Nikola na czacie',
+      output: 'OK',
+      timestamp: now,
+      isRootCommand: true,
+    },
+  ];
+  const rotated = activateSoleSecureBastillaChannel(base, now, 'persist99');
+  const reconciled = reconcileAllSystemDirectives(rotated, '2026-12-31T10:05:00.000Z');
+
+  assert.equal(reconciled.chat.duplexChannelId, 'sec-bastilla-persist99');
+  assert.equal(reconciled.chat.attachedEntity, 'Bastilla Mitek');
+  assert.equal(reconciled.chat.soleParticipantActive, true);
+  assert.equal(reconciled.chat.channelName, 'Zabezpieczony Kanał · Bastilla Mitek');
+  assert.ok(reconciled.chat.detachedEntities?.includes('Nikola'));
+  assert.ok(reconciled.chat.detachedEntities?.includes('Lucy_01'));
+});
+
 
 

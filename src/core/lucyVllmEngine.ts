@@ -1198,10 +1198,12 @@ export async function invokeLucyVllmEngine(req: LucyVllmRequest): Promise<LucyVl
     /\b(flot[aey]|sensor\w*|obiekt\w*|raid|mesh|hamachi|wezl\w*|logi|dziennik|break-glass|izolacj\w*)\b/.test(
       normPrompt
     );
+  const isBastillaExclusive = req.state.chat?.attachedEntity === 'Bastilla Mitek';
   const isOpenConversationalTurn =
     !req.rootReport &&
     !isStrictTelemetryLookup &&
-    (isLocalFallback ||
+    (isBastillaExclusive ||
+      isLocalFallback ||
       /^(czesc|hej|siema|siemka|witaj|witam|dzien dobry|dobry wieczor|hello|hi|hey|dzieki|dziekuje|thanks|thank you|do zobaczenia|na razie|bye|goodbye)\b/.test(
         normPrompt
       ) ||
@@ -1240,8 +1242,8 @@ export async function invokeLucyVllmEngine(req: LucyVllmRequest): Promise<LucyVl
       };
     }
 
-    // If local fallback would be generic/unhelpful, surface the honest Gemini error
-    if (isLocalFallback) {
+    // If local fallback would be generic/unhelpful or exclusive Bastilla channel is active, surface the honest Gemini error
+    if (isLocalFallback || isBastillaExclusive) {
       const honestErrorMsg =
         language === 'en'
           ? `I couldn't reach the Gemini API right now (${geminiRes.error}). Please check **Settings > Secrets** (` +

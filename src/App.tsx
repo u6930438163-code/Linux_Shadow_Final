@@ -63,7 +63,7 @@ export default function App() {
       if (!res.ok) throw new Error('Nie udało się pobrać stanu jądra Shadow SI v3.0.0.');
       const data = (await res.json()) as ShadowSiSystemState;
       setState(data);
-      if (data.chat?.attachedEntity === 'Nikola') {
+      if (data.chat?.attachedEntity === 'Bastilla Mitek' || data.chat?.attachedEntity === 'Nikola') {
         setChatTarget((prev) => (prev !== 'NIKOLA_AI' ? 'NIKOLA_AI' : prev));
       }
       setError(null);
@@ -158,7 +158,9 @@ export default function App() {
           prompt: promptToSend,
           actionType: isRoot ? 'ROOT_COMMAND' : undefined,
           targetChannel:
-            state?.chat?.attachedEntity === 'Nikola' ? 'NIKOLA_AI' : chatTarget,
+            state?.chat?.attachedEntity === 'Bastilla Mitek' || state?.chat?.attachedEntity === 'Nikola'
+              ? 'NIKOLA_AI'
+              : chatTarget,
         }),
       });
       if (res.ok) {
@@ -226,6 +228,22 @@ export default function App() {
       }
     } catch (err) {
       console.error('Clear messages error:', err);
+    }
+  };
+
+  const handleRotateSecureChannel = async () => {
+    try {
+      const res = await fetch('/api/chat/secure-channel', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setState(data.state);
+        setActionNotice(
+          `Przełączono na nowy zabezpieczony kanał wyłączny ${data.state?.chat?.duplexChannelId || ''} (Bastilla Mitek).`
+        );
+      }
+    } catch (err) {
+      console.error('Rotate secure channel error:', err);
+      setChatError('Nie udało się utworzyć nowego zabezpieczonego kanału.');
     }
   };
 
@@ -1676,6 +1694,7 @@ export default function App() {
               onDismissError={() => setChatError(null)}
               onSendMessage={sendChatMessage}
               onClearMessages={handleClearChatMessages}
+              onRotateSecureChannel={handleRotateSecureChannel}
               lastPulseNonce={uePulseNonce}
               lastPulseTargetId={uePulseTargetId}
               focusTargetId={ueFocusTargetId}

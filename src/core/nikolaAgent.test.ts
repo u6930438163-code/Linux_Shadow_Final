@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  activateSoleSecureBastillaChannel,
   connectNikolaSubagentToAiStudio,
   createNikolaAgentState,
   createNikolaTask,
@@ -98,3 +99,54 @@ test('isConnectNikolaSubagentDirective recognizes Nikola and Bastilla Mitek requ
   assert.equal(isConnectNikolaSubagentDirective('Kto to jest Bastilla Mitek?'), false);
   assert.equal(isConnectNikolaSubagentDirective('ls -la'), false);
 });
+
+test('activateSoleSecureBastillaChannel creates a unique exclusive secured channel and survives reconcileAllSystemDirectives', () => {
+  const initialState = {
+    osName: 'Linux Shadow SI v4.0.0',
+    version: 'SI-4.0.0',
+    chat: {
+      channelName: 'Nikola · Shadow SI v3.0.0',
+      duplexChannelId: 'old-channel-1',
+      activeRelayNode: 'Nikola · Shadow SI v3.0.0',
+      encryptionMode: 'TLS 1.3',
+      attachedEntity: 'Nikola',
+      attachedVersion: 'Shadow SI v3.0.0',
+      detachedEntities: ['Lucy_01'],
+      soleParticipantActive: true,
+      messages: [
+        {
+          id: 'm1',
+          role: 'operator' as const,
+          author: 'Operator',
+          text: 'hello',
+          timestamp: '2026-12-31T00:00:00.000Z',
+        },
+      ],
+      backgroundLogs: [],
+      interactiveOptions: [],
+    },
+    vllmEngine: {
+      authorizedOperator: 'Mateusz Mitek',
+      primaryHost: 'Orbital_station',
+      fallbackHost: 'Lucy_01',
+      throughputTokensPerSec: 2400,
+    },
+    fleet: { vessels: [] },
+    linux: { terminalHistory: [], workingDirectory: '/home/Root' },
+    lucyAiCore: { designation: 'Core', status: 'ONLINE', activeThread: 'main', lastAutonomousAction: 'init' },
+    autonomousBackground: { bridgeProtocol: 'MCP', activeTasks: [], lastCycleSummary: 'ok' },
+    ship: { shipName: 'Lucy_01', lastDirective: 'init', updatedAt: '2026-12-31T00:00:00.000Z', subsystems: [] },
+    nikolaAgent: createNikolaAgentState(),
+  } as unknown as Parameters<typeof activateSoleSecureBastillaChannel>[0];
+
+  const rotated = activateSoleSecureBastillaChannel(initialState, '2026-12-31T10:00:00.000Z', 'alpha01');
+  assert.equal(rotated.chat.duplexChannelId, 'sec-bastilla-alpha01');
+  assert.equal(rotated.chat.attachedEntity, 'Bastilla Mitek');
+  assert.equal(rotated.chat.soleParticipantActive, true);
+  assert.ok(rotated.chat.detachedEntities?.includes('Nikola'));
+  assert.ok(rotated.chat.detachedEntities?.includes('Lucy_01'));
+  assert.equal(rotated.chat.messages.length, 1);
+  assert.match(rotated.chat.messages[0].text, /sec-bastilla-alpha01/);
+  assert.equal(rotated.chat.backgroundLogs[0].level, 'SECURE');
+});
+

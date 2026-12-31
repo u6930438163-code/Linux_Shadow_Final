@@ -562,6 +562,40 @@ test('invokeLucyVllmEngine does not hijack prompts containing hi/hey substrings 
   assert.doesNotMatch(errorRes.text, /niewystarczający zweryfikowany kontekst/);
 });
 
+test('exclusive Bastilla Mitek channel routes identity questions to Gemini instead of hardcoded Nikola template', async () => {
+  const bastillaState: ShadowSiSystemState = {
+    ...sampleState,
+    chat: {
+      ...sampleState.chat,
+      duplexChannelId: 'sec-bastilla-test1',
+      channelName: 'Zabezpieczony Kanał · Bastilla Mitek',
+      attachedEntity: 'Bastilla Mitek',
+      soleParticipantActive: true,
+    },
+  };
+  let bridgeCalled = false;
+  const reply = await invokeLucyVllmEngine({
+    prompt: 'Kim jesteś i kto jest teraz na tym kanale?',
+    targetChannel: 'NIKOLA_AI',
+    state: bastillaState,
+    enableGeminiBridge: true,
+    geminiBridgeFn: async () => {
+      bridgeCalled = true;
+      return {
+        ok: true,
+        text: 'Jestem Bastilla Mitek na wyłącznym zabezpieczonym kanale sec-bastilla-test1.',
+        modelUsed: 'gemini-3.5-flash-lite',
+        filesInspected: [],
+      };
+    },
+  });
+  assert.equal(bridgeCalled, true);
+  assert.equal(reply.engineSource, 'NIKOLA_GEMINI_BRIDGE');
+  assert.match(reply.text, /Bastilla Mitek/);
+  assert.doesNotMatch(reply.text, /Nazywam się \*\*Nikola\*\*/);
+});
+
+
 
 
 

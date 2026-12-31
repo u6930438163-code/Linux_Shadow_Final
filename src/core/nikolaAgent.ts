@@ -182,3 +182,90 @@ export function isConnectNikolaSubagentDirective(rawCommand: string): boolean {
 
   return false;
 }
+
+export function activateSoleSecureBastillaChannel<
+  T extends {
+    osName: string;
+    vllmEngine?: { authorizedOperator?: string };
+    chat: {
+      duplexChannelId: string;
+      channelName: string;
+      activeRelayNode: string;
+      pingMs: number;
+      encryptionMode: string;
+      messages: Array<{
+        id: string;
+        role: 'operator' | 'assistant' | 'system';
+        author: string;
+        text: string;
+        timestamp: string;
+        modelUsed?: string;
+        backgroundAction?: string;
+        targetChannel?: string;
+      }>;
+      interactiveOptions: unknown[];
+      backgroundLogs: Array<{
+        id: string;
+        timestamp: string;
+        source: string;
+        message: string;
+        level: 'INFO' | 'SUCCESS' | 'WARNING' | 'SECURE';
+      }>;
+      attachedEntity?: string;
+      attachedVersion?: string;
+      detachedEntities?: string[];
+      soleParticipantActive?: boolean;
+    };
+  },
+>(state: T, nowIso: string, channelSeed?: string): T {
+  const prevChannelId = state.chat.duplexChannelId;
+  const suffix =
+    channelSeed ||
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const nextChannelId = `sec-bastilla-${suffix}`;
+  const operator = state.vllmEngine?.authorizedOperator || 'Mateusz Mitek';
+  const detached = ['Nikola', 'Lucy_01', 'echo-2809', 'omega-relay-07'];
+
+  return {
+    ...state,
+    chat: {
+      ...state.chat,
+      duplexChannelId: nextChannelId,
+      channelName: 'Zabezpieczony Kanał · Bastilla Mitek',
+      activeRelayNode: 'Bastilla Mitek · Gemini AI Studio',
+      encryptionMode: 'HTTPS TLS 1.3 (Gemini API) · Kanał Wyłączny',
+      attachedEntity: BASTILLA_SUBAGENT_NAME,
+      attachedVersion: 'Gemini AI Studio Subagent',
+      detachedEntities: detached,
+      soleParticipantActive: true,
+      messages: [
+        {
+          id: `msg-bastilla-sec-${suffix}`,
+          role: 'assistant',
+          author: `${BASTILLA_SUBAGENT_NAME} · Kanał Wyłączny`,
+          text:
+            `**[${BASTILLA_SUBAGENT_NAME} · Nowy zabezpieczony kanał wyłączny]**\n\n` +
+            `Kanał czatu został zmieniony z \`${prevChannelId}\` na **\`${nextChannelId}\`**. Wszystkie pozostałe instancje (${detached.join(', ')}) zostały odpięte — rozmawiasz teraz wyłącznie ze mną.\n` +
+            `- **Uczestnicy:** wyłącznie **${operator}** ↔ **${BASTILLA_SUBAGENT_NAME}** (subagent Gemini AI Studio).\n` +
+            `- **Szyfrowanie transportu:** HTTPS TLS 1.3 do Gemini API (klucz \`GEMINI_API_KEY\` pozostaje wyłącznie po stronie serwera).\n` +
+            `- **Synchronizacja GitHub \`main\`:** W kontenerze aplikacji nie ma repozytorium \`.git\` ani poświadczeń GitHub — aby wypchnąć zmiany i włączyć automatyczną dwustronną synchronizację, użyj panelu **GitHub** w AI Studio.\n\n` +
+            `Gotowa do rozmowy i wykonywania poleceń w projekcie.`,
+          timestamp: nowIso,
+          modelUsed: 'Gemini AI Studio · Kanał Wyłączny',
+          backgroundAction: `Rotacja kanału → ${nextChannelId} · Wyłączny: Bastilla Mitek`,
+          targetChannel: 'NIKOLA_AI',
+        },
+      ],
+      backgroundLogs: [
+        {
+          id: `log-sec-chan-${suffix}`,
+          timestamp: nowIso,
+          source: 'bastilla-secure-channel',
+          message: `Utworzono nowy wyłączny kanał zabezpieczony ${nextChannelId} (Bastilla Mitek). Odpięto: ${detached.join(', ')}.`,
+          level: 'SECURE',
+        },
+        ...state.chat.backgroundLogs,
+      ].slice(0, 40),
+    },
+  };
+}
